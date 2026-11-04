@@ -528,7 +528,7 @@ async function sendApprovalRequestStatusEmail({ email, requestorName, learnerNam
   return true;
 }
 
-async function sendAdmRequestStatusEmail({ email, requestorName, status, reviewNote, requestDate, district, school, admFocal, approvalPdfPath }) {
+async function sendAdmRequestStatusEmail({ email, requestorName, status, reviewNote, requestDate, approvedAt, district, school, admFocal, approvalPdfPath }) {
   if (!hasSmtpConfig()) {
     return false;
   }
@@ -559,7 +559,9 @@ async function sendAdmRequestStatusEmail({ email, requestorName, status, reviewN
       <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2a22;">
         <p>Sir/Madam,</p>
         <p>Good day.</p>
-        <p>This is to inform you that the request for the learner to be considered under the Alternative Delivery Mode (ADM) has been <strong>APPROVED</strong>. Please download the file on your ADM Account.</p>
+        <p>This is to inform you that the request for the learner to be considered under the Alternative Delivery Mode (ADM) has been <strong>APPROVED</strong>.</p>
+        <p><strong>Approval Date:</strong> ${formatIsoOrDateToLongDate(approvedAt)} (Philippine time)</p>
+        <p>Your printable approval letter is attached as a PDF. A copy is also available from your ADM account under Download Approval (PDF).</p>
         <p>The learner may now proceed with the necessary arrangements and comply with the requirements set by the school for the implementation of ADM. Please ensure close coordination with the assigned teacher/adviser to monitor the learner's progress and provide the necessary support throughout the process.</p>
         <p>Should you have any questions or require further clarification, please feel free to email <strong>adm.sdocebu@gmail.com</strong>.</p>
         <p>Thank you.</p>
@@ -593,6 +595,7 @@ function formatIsoOrDateToLongDate(value) {
   const d = new Date(value);
   if (!Number.isNaN(d.getTime())) {
     return d.toLocaleDateString("en-US", {
+      timeZone: "Asia/Manila",
       year: "numeric",
       month: "long",
       day: "numeric"
@@ -615,6 +618,9 @@ function formatIsoOrDateToLongDate(value) {
 }
 
 async function createAdmApprovalPdf({ requestId, requestDate, approvedAt, requestorName, district, school, admFocal }) {
+  if (!approvedAt || Number.isNaN(new Date(approvedAt).getTime())) {
+    throw new Error("A recorded approval date is required to prepare the approval PDF.");
+  }
   if (!fs.existsSync(ADM_APPROVAL_TEMPLATE_PATH)) {
     throw new Error("ADM approval template PDF not found.");
   }
@@ -631,12 +637,12 @@ async function createAdmApprovalPdf({ requestId, requestDate, approvedAt, reques
   const fontBytes = fs.readFileSync(ADM_APPROVAL_FONT_PATH);
   const bookmanFont = await pdfDoc.embedFont(fontBytes, { subset: true });
 
-  // The official template reserves this line directly below the
-  // "Office the Schools Division / Superintendent" heading.
-  page.drawText(`Approved Date: ${formatIsoOrDateToLongDate(approvedAt)}`, {
-    x: 54.025,
-    y: 737,
-    size: 12,
+  // Fill only the blank after "Approval Date:" in the supplied two-page letter.
+  // Coordinates and 11pt font match the existing label; retain all other content.
+  page.drawText(formatIsoOrDateToLongDate(approvedAt), {
+    x: 140,
+    y: 654.55,
+    size: 11,
     font: bookmanFont,
     color: rgb(0, 0, 0)
   });
@@ -2534,10 +2540,14 @@ app.get("/api/adm-requests/:id/approval-pdf", requireTeacherOrPrincipal, async (
       return res.status(409).json({ message: "The approval PDF is available only after this request is approved." });
     }
 
+    if (!admRequest.reviewed_at || Number.isNaN(new Date(admRequest.reviewed_at).getTime())) {
+      return res.status(409).json({ message: "This request has no recorded approval date. Please contact the administrator to verify the approval record." });
+    }
+
     const approvalPdfPath = await createAdmApprovalPdf({
       requestId: admRequest.id,
       requestDate: admRequest.request_date,
-      approvedAt: admRequest.reviewed_at || new Date().toISOString(),
+      approvedAt: admRequest.reviewed_at,
       requestorName: admRequest.requestor_name,
       district: admRequest.district,
       school: admRequest.school,
@@ -2549,6 +2559,7 @@ app.get("/api/adm-requests/:id/approval-pdf", requireTeacherOrPrincipal, async (
       .update({ approval_pdf_path: approvalPdfPath });
 
     const outputFsPath = path.join(__dirname, ...approvalPdfPath.split("/"));
+    res.setHeader("Cache-Control", "private, no-store");
     return res.download(outputFsPath, `Project-i-Track-ADM-Approval-${requestId}.pdf`);
   } catch (error) {
     return res.status(500).json({ message: "Failed to prepare the approval PDF.", detail: error.message });
@@ -3004,6 +3015,7 @@ app.post("/api/admin/adm-requests/:id/status", requireAdmin, async (req, res) =>
           status: finalStatus,
           reviewNote,
           requestDate: admRequest.request_date,
+          approvedAt: nowIso,
           district: admRequest.district,
           school: admRequest.school,
           admFocal: admRequest.adm_focal,
