@@ -305,7 +305,7 @@
 			box-shadow: 0 26px 70px rgba(7, 34, 51, 0.28);
 		}
 
-		#passwordResetSuccess { width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:30px;border:1px solid #6bb2b7;border-radius:22px;background:linear-gradient(145deg,#103c53,#092c40);color:#fff;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.3); }
+		#passwordResetSuccess { position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box;padding:30px;border:1px solid #6bb2b7;border-radius:22px;background:linear-gradient(145deg,#103c53,#092c40);color:#fff;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.3); }
 		#passwordResetSuccess::backdrop { background:rgba(7,29,43,.65);backdrop-filter:blur(4px); }
 		#passwordResetSuccess h2,#passwordResetSuccess p { color:#fff!important; }
 		#passwordResetSuccess h2 { margin:16px 0 10px;font-size:1.5rem; }
