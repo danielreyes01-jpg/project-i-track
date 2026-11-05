@@ -14,7 +14,7 @@ const xlsx = require("xlsx");
 const ExcelJS = require("exceljs");
 const JSZip = require("jszip");
 const { createTemplatedDocxBuffer } = require("./report-docx");
-const { approvedFlpQuery, matchesApprovedLearner, scopeLearnerQuery, approvedMatchIssues } = require("./approved-flp");
+const { approvedFlpQuery, matchesApprovedLearner, scopeLearnerQuery, approvedMatchIssues, flpDuplicateGuard, mergeApprovedFlpOptions, findActiveFlpDuplicate } = require("./approved-flp");
 
 dotenv.config();
 
@@ -2130,14 +2130,14 @@ function getStatusLabel(status) {
 app.get("/api/learners/approved-flp", requireTeacherOrPrincipal, async (req, res) => {
   try {
     const requests = await approvedFlpQuery(db, req.schoolStaffUser)
-      .select("ar.id", "ar.learner_name", "ar.district", "ar.school", "ar.reviewed_at", "ar.requestor_name")
-      .orderBy("ar.reviewed_at", "desc");
+      .select("ar.id", "ar.learner_name", "ar.district", "ar.school", "ar.reviewed_at", "ar.requestor_name", "ar.school_year")
+      .orderBy("ar.reviewed_at", "desc").orderBy("ar.id", "desc");
     let learnersQuery = db("learners").select("approved_flp_request_id", "firstname", "middlename", "family_name", "district", "school");
     if (String(req.schoolStaffUser.role).toLowerCase() !== "admin") learnersQuery = learnersQuery.where({ district: req.schoolStaffUser.district || "", school: req.schoolStaffUser.school || "" });
     const learners = await learnersQuery;
     const available = requests.filter((request) => !learners.some((learner) => learner.approved_flp_request_id === request.id || matchesApprovedLearner(request, learner, normalizeLearnerNameKey)));
     res.setHeader("Cache-Control", "private, no-store");
-    return res.json({ requests: available });
+    return res.json({ requests: mergeApprovedFlpOptions(available) });
   } catch (error) {
     return res.status(500).json({ message: "Unable to load approved FLP learners." });
   }
@@ -2688,6 +2688,16 @@ app.post(
         .filter(Boolean)
         .join(", ") || "N/A";
       const nowIso = new Date().toISOString();
+      const requestIdentity = { learner_name: learnerName, school: String(user.school || "").trim(), district: String(user.district || "").trim(), school_year: getActiveSchoolYear(requestDate) };
+      if (!requestIdentity.school || !requestIdentity.district) {
+        deleteFileIfExists(uploadedPsdsFile.path); deleteFileIfExists(uploadedSecondaryFile.path);
+        return res.status(400).json({ message: "Your account must have an assigned school and district before submitting an FLP request." });
+      }
+      const duplicate = await findActiveFlpDuplicate(db, requestIdentity);
+      if (duplicate) {
+        deleteFileIfExists(uploadedPsdsFile.path); deleteFileIfExists(uploadedSecondaryFile.path);
+        return res.status(409).json({ code: "DUPLICATE_FLP_REQUEST", message: "A " + duplicate.status + " FLP request already exists for " + learnerName + " at " + requestIdentity.school + ", " + requestIdentity.district + " for school year " + requestIdentity.school_year + ". Please use the existing request instead of submitting another one." });
+      }
       const [psdsData, secondaryData] = await Promise.all([
         fs.promises.readFile(uploadedPsdsFile.path),
         fs.promises.readFile(uploadedSecondaryFile.path)
@@ -2695,6 +2705,7 @@ app.post(
 
       await db("adm_requests").insert({
         id: crypto.randomUUID(),
+		duplicate_guard: flpDuplicateGuard(requestIdentity),
 		school_year: getActiveSchoolYear(requestDate),
         requestor_user_id: req.session.userId,
         request_date: requestDate,
@@ -2728,6 +2739,9 @@ app.post(
     } catch (error) {
       deleteFileIfExists(uploadedPsdsFile && uploadedPsdsFile.path);
       deleteFileIfExists(uploadedSecondaryFile && uploadedSecondaryFile.path);
+      if (/duplicate_guard/i.test(String(error.message || "") + String(error.constraint || ""))) {
+        return res.status(409).json({ code: "DUPLICATE_FLP_REQUEST", message: "An FLP request for this learner, school, district and school year was already submitted. Please use the existing request." });
+      }
       return res.status(500).json({ message: "Failed to create ADM request.", detail: error.message });
     }
   }
@@ -3030,6 +3044,7 @@ app.post("/api/admin/adm-requests/:id/status", requireAdmin, async (req, res) =>
       .where({ id: requestId })
       .update({
         status: finalStatus,
+        ...(finalStatus === "disapproved" ? { duplicate_guard: null } : {}),
         approval_pdf_path: approvalPdfPath,
         review_note: reviewNote || null,
         reviewed_by: reviewerContext.reviewerName,

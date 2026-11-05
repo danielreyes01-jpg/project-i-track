@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 // Shared authorization for principal-approved FLP enrollment. Never trust form location.
 function approvedFlpQuery(db, staff) {
   const query = db('adm_requests as ar').leftJoin('users as requester', 'requester.id', 'ar.requestor_user_id')
@@ -72,4 +73,27 @@ function scopeLearnerQuery(query, staff, prefix = '') {
   }
   return query;
 }
-module.exports = { approvedFlpQuery, matchesApprovedLearner, scopeLearnerQuery, approvedMatchIssues };
+function flpDuplicateGuard(request) {
+  const name = nameTokens(request.learner_name).sort().join('|');
+  if (!name || !request.school_year || !locationKey(request.school) || !locationKey(request.district)) return null;
+  return crypto.createHash('sha256').update(JSON.stringify([request.school_year, name, locationKey(request.school), locationKey(request.district)])).digest('hex');
+}
+function mergeApprovedFlpOptions(requests, schoolYear = '2026-2027') {
+  const groups = new Map(), result = [];
+  for (const request of requests) {
+    const key = request.school_year === schoolYear ? flpDuplicateGuard(request) : null;
+    if (!key) { result.push({ ...request }); continue; }
+    if (groups.has(key)) { groups.get(key).merged_request_count += 1; continue; }
+    const option = { ...request, merged_request_count: 1 };
+    groups.set(key, option); result.push(option);
+  }
+  return result;
+}
+async function findActiveFlpDuplicate(db, request) {
+  const key = flpDuplicateGuard(request);
+  if (!key) return null;
+  const rows = await db('adm_requests').where({ school_year: request.school_year }).whereIn('status', ['pending', 'approved'])
+    .select('id', 'learner_name', 'school', 'district', 'school_year', 'status');
+  return rows.find((row) => flpDuplicateGuard(row) === key) || null;
+}
+module.exports = { approvedFlpQuery, matchesApprovedLearner, scopeLearnerQuery, approvedMatchIssues, flpDuplicateGuard, mergeApprovedFlpOptions, findActiveFlpDuplicate };

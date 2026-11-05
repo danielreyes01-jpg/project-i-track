@@ -583,6 +583,9 @@ async function ensureSchema() {
   }
 
   const durableAdmColumns = await db("adm_requests").columnInfo();
+  if (!durableAdmColumns.duplicate_guard) {
+    await db.schema.alterTable("adm_requests", (table) => table.string("duplicate_guard", 64).nullable().unique());
+  }
   const durableAdmColumnNames = [
     "psds_endorsement_original_name", "psds_endorsement_mime_type", "psds_endorsement_data", "psds_endorsement_durable",
     "secondary_document_original_name", "secondary_document_mime_type", "secondary_document_data", "secondary_document_durable"

@@ -270,6 +270,14 @@
 			}
 			.duration-grid { grid-template-columns:1fr; }
 		}
+		#duplicateFlpDialog { position:fixed;inset:0;margin:auto;width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;border:1px solid #7b9cab;border-radius:22px;padding:30px;background:linear-gradient(145deg,#103c53,#092c40);color:#fff;text-align:center;box-shadow:0 24px 70px #0005; }
+		#duplicateFlpDialog::backdrop { background:#071d2bb3;backdrop-filter:blur(4px); }
+		#duplicateFlpDialog h2,#duplicateFlpDialog p { color:#fff!important;margin:16px 0;line-height:1.5; }
+		.flp-error-icon { display:block;width:88px;height:88px;margin:auto;fill:none;stroke:#ff8c87;stroke-width:4;stroke-linecap:round; }
+		#duplicateFlpDialog[open] .flp-error-icon circle { stroke-dasharray:240;stroke-dashoffset:240;animation:flp-error-draw .5s ease forwards; }
+		#duplicateFlpDialog[open] .flp-error-icon path { stroke-dasharray:90;stroke-dashoffset:90;animation:flp-error-draw .4s .35s ease forwards; }
+		@keyframes flp-error-draw { to { stroke-dashoffset:0; } }
+		@media(prefers-reduced-motion:reduce) { #duplicateFlpDialog[open] .flp-error-icon circle,#duplicateFlpDialog[open] .flp-error-icon path { animation:none;stroke-dashoffset:0; } }
 	</style>
 </head>
 <body>
@@ -385,12 +393,26 @@
 		</div>
 	</div>
 
+	<dialog id="duplicateFlpDialog" aria-labelledby="duplicateFlpTitle" aria-describedby="duplicateFlpMessage">
+		<svg class="flp-error-icon" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="38"/><path d="m29 29 30 30m0-30L29 59"/></svg>
+		<h2 id="duplicateFlpTitle">Duplicate FLP request</h2>
+		<p id="duplicateFlpMessage">A request already exists for this learner, school, district and school year.</p>
+		<button id="closeDuplicateFlp" type="button" class="btn-primary">Close</button>
+	</dialog>
 	<script>
 		(function () {
 			const form = document.getElementById("admRequestForm");
 			const message = document.getElementById("message");
 			const requestTableBody = document.getElementById("requestTableBody");
 			const submitBtn = document.getElementById("submitBtn");
+			const duplicateFlpDialog = document.getElementById("duplicateFlpDialog");
+			function showDuplicateFlpError(message) {
+				document.getElementById("duplicateFlpMessage").textContent = message;
+				if (!duplicateFlpDialog.open) duplicateFlpDialog.showModal();
+				document.getElementById("closeDuplicateFlp").focus();
+			}
+			document.getElementById("closeDuplicateFlp").addEventListener("click", function () { duplicateFlpDialog.close(); });
+			duplicateFlpDialog.addEventListener("close", function () { submitBtn.focus(); });
 			const requestDateInput = document.getElementById("requestDate");
 			const districtInput = document.getElementById("district");
 			const schoolInput = document.getElementById("school");
@@ -602,6 +624,7 @@
 
 			form.addEventListener("submit", async function (event) {
 				event.preventDefault();
+				if (submitBtn.disabled) return;
 				setMessage("", "");
 
 				const psdsInput = document.getElementById("psdsEndorsement");
@@ -674,6 +697,7 @@
 					});
 					const payload = await parseApiPayload(response);
 					if (!response.ok) {
+						if (payload.code === "DUPLICATE_FLP_REQUEST") { showDuplicateFlpError(payload.message); setMessage(payload.message, "error"); return; }
 						throw new Error(payload.message || "Failed to submit ADM request.");
 					}
 					setMessage(payload.message || "ADM request submitted.", "success");
