@@ -1431,6 +1431,7 @@ app.get("/api/admin/learner-summary", requireSupervisorOrAdmin, async (req, res)
         "l.school"
       )
       .count({ learner_count: "l.id" })
+      .max({ latest_created_at: "l.created_at" })
       .groupBy(
         "l.user_id",
         "u.firstname",
@@ -1456,7 +1457,8 @@ app.get("/api/admin/learner-summary", requireSupervisorOrAdmin, async (req, res)
       email: String(row.email || "").trim(),
       district: String(row.district || "N/A").trim() || "N/A",
       school: String(row.school || "N/A").trim() || "N/A",
-      learner_count: Number(row.learner_count || 0)
+      learner_count: Number(row.learner_count || 0),
+      latest_created_at: row.latest_created_at || null
     }));
 
     return res.json({ summary, totalLearners, scope: summaryAccount && summaryAccount.role === "supervisor" ? "district" : "division" });

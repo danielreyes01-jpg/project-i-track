@@ -729,6 +729,8 @@
 		.adm-gate-actions button { border:0; border-radius:12px; padding:12px 20px; font:inherit; font-weight:800; cursor:pointer; }
 		.adm-gate-close { color:#0b3d51; background:#fff; }
 		.adm-gate-request { color:#102f3d; background:#ffd447; }
+		.summary-table [hidden] { display:none!important; }
+		.summary-created-note { display:block;margin-top:4px;font-size:.62rem;font-weight:500;text-transform:none;letter-spacing:0; }
 		#myLearnersSection { scroll-margin-top:100px; }
 		#myLearnersSection { min-width:0;max-width:100%;container-type:inline-size;container-name:saved-learners; }
 		#myLearnersSection .my-learners-wrap { max-width:100%;overflow:visible!important; }
@@ -1084,6 +1086,7 @@
 							<th>User Email</th>
 							<th>District</th>
 							<th>School</th>
+							<th id="summaryCreatedHeader" hidden>Date &amp; Time Created<small class="summary-created-note">Latest learner · Philippine time</small></th>
 							<th>Number of Learners</th>
 						</tr>
 					</thead>
@@ -1458,12 +1461,21 @@
 				}
 			}
 
+			function formatSummaryCreated(value) {
+				if (!value) return "—";
+				const date = new Date(value);
+				if (Number.isNaN(date.getTime())) return "—";
+				return new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: true }).format(date);
+			}
 			async function loadLearnerSummary() {
 				const isSupervisorOrAdmin = userRole === "supervisor" || userRole === "admin";
+				const showCreated = userRole === "admin";
+				const summaryColumns = showCreated ? 6 : 5;
+				document.getElementById("summaryCreatedHeader").hidden = !showCreated;
 				function renderSummaryRows(rows) {
 					summaryTableBody.innerHTML = "";
 					if (!rows.length) {
-						summaryTableBody.innerHTML = '<tr><td class="summary-empty" colspan="5">No learner records saved yet.</td></tr>';
+						summaryTableBody.innerHTML = '<tr><td class="summary-empty" colspan="' + summaryColumns + '">No learner records saved yet.</td></tr>';
 						return;
 					}
 
@@ -1483,6 +1495,11 @@
 						tr.appendChild(emailTd);
 						tr.appendChild(districtTd);
 						tr.appendChild(schoolTd);
+						if (showCreated) {
+							const createdTd = document.createElement("td");
+							createdTd.textContent = formatSummaryCreated(row.latest_created_at);
+							tr.appendChild(createdTd);
+						}
 						tr.appendChild(countTd);
 						summaryTableBody.appendChild(tr);
 					});
@@ -1502,7 +1519,8 @@
 										user_email: String(row.email || "").trim() || "N/A",
 										district: String(row.district || "N/A").trim() || "N/A",
 										school: String(row.school || "N/A").trim() || "N/A",
-										count: Number(row.learner_count || 0)
+										count: Number(row.learner_count || 0),
+										latest_created_at: row.latest_created_at
 									};
 								})
 								: [];
@@ -1552,7 +1570,7 @@
 
 					renderSummaryRows(rows);
 				} catch (error) {
-					summaryTableBody.innerHTML = '<tr><td class="summary-empty" colspan="5">Unable to load learner summary right now.</td></tr>';
+					summaryTableBody.innerHTML = '<tr><td class="summary-empty" colspan="' + summaryColumns + '">Unable to load learner summary right now.</td></tr>';
 					summaryScope.textContent = "Unavailable";
 					summaryTotalLearners.textContent = "0";
 				}
