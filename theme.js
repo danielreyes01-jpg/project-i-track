@@ -1270,6 +1270,8 @@ function initializeAdviserStudentChat() {
 	let panelOpen = false;
 	let chatView = 'online';
 	let messageLoadVersion = 0;
+	let contactsLoadVersion = 0;
+	const pendingReadRequests = new Map();
 	let conversationReadOnly = true;
 	let sendingMessage = false;
 
@@ -1374,12 +1376,29 @@ function initializeAdviserStudentChat() {
 			status.classList.toggle('is-error', isError);
 		};
 		const updateUnread = () => {
-			const total = contacts.reduce((sum, contact) => sum + Number(contact.unread || 0), 0);
+			const total = contacts.reduce((sum, contact) => sum + (contact.mode !== 'history' && Number.isFinite(Number(contact.unread)) ? Math.max(0, Number(contact.unread)) : 0), 0);
 			unreadBadge.textContent = total > 99 ? '99+' : String(total);
 			unreadBadge.hidden = !total;
 			launcher.classList.toggle('has-unread', total > 0);
 			launcher.setAttribute('aria-label', total > 0 ? `Open chat — ${total} unread message${total === 1 ? '' : 's'}` : 'Open chat');
 			launcher.title = total > 0 ? `${total} unread chat message${total === 1 ? '' : 's'}` : 'Open chat';
+		};
+		const markConversationRead = async (contactId, messageIds) => {
+			if (pendingReadRequests.has(contactId)) return pendingReadRequests.get(contactId);
+			const pending = (async () => {
+				contactsLoadVersion += 1;
+				const data = await requestJson(`/api/chat/messages/${encodeURIComponent(contactId)}/read`, {
+					method: 'POST', headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(messageIds ? { messageIds } : {})
+				});
+				contactsLoadVersion += 1; // Discard counts fetched before the read was saved.
+				const active = contacts.find((contact) => String(contact.id) === contactId);
+				if (active) { active.unread = Number(data.unread_count || 0); active.last_message_at = active.last_message_at || new Date().toISOString(); }
+				updateUnread();
+				if (contactId === String(selectedContactId)) markReadButton.hidden = !(active && active.unread > 0);
+			})();
+			pendingReadRequests.set(contactId, pending);
+			try { await pending; } finally { pendingReadRequests.delete(contactId); }
 		};
 		const renderContacts = () => {
 			contactList.replaceChildren();
@@ -1450,10 +1469,16 @@ function initializeAdviserStudentChat() {
 				});
 				messagesBox.scrollTop = messagesBox.scrollHeight;
 				updateUnread();
+				// Only acknowledge incoming messages actually loaded into the visible thread.
+				if (!data.readOnly && !document.hidden) {
+					const unreadIds = data.messages.filter((item) => !item.mine && !item.read_at).map((item) => item.id);
+					if (unreadIds.length) await markConversationRead(contactId, unreadIds);
+				}
 			} catch (error) { if (loadVersion === messageLoadVersion && contactId === String(selectedContactId)) showStatus(error.message, true); }
 		};
 		const loadContacts = async () => {
-			try { const data = await requestJson('/api/chat/contacts'); contacts = Array.isArray(data.contacts) ? data.contacts : []; renderContacts(); updateUnread(); if (panelOpen) await loadMessages(); }
+			const version = ++contactsLoadVersion;
+			try { const data = await requestJson('/api/chat/contacts'); if (version !== contactsLoadVersion) return; contacts = Array.isArray(data.contacts) ? data.contacts : []; renderContacts(); updateUnread(); if (panelOpen) await loadMessages(); }
 			catch (error) { showStatus(error.message, true); }
 		};
 		const setPanelOpen = (open) => {
@@ -1467,10 +1492,7 @@ function initializeAdviserStudentChat() {
 			const contactId = String(selectedContactId);
 			markReadButton.disabled = true;
 			try {
-				await requestJson(`/api/chat/messages/${encodeURIComponent(contactId)}/read`, { method: 'POST' });
-				const active = contacts.find((contact) => String(contact.id) === contactId);
-				if (active) { active.unread = 0; active.last_message_at = active.last_message_at || new Date().toISOString(); }
-				updateUnread();
+				await markConversationRead(contactId);
 				if (contactId !== String(selectedContactId)) return;
 				if (role === 'admin') chatView = 'history';
 				renderContacts(); await loadMessages();

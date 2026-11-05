@@ -2304,6 +2304,7 @@ html.has-deped-fixed-header .graph-wrap { min-height:210px !important; padding:8
 .itrack-chat-widget .itrack-chat-layout .itrack-chat-messages{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .itrack-chat-widget .itrack-chat-form,.itrack-chat-widget .itrack-chat-status{flex:0 0 auto}
 .itrack-chat-widget .itrack-chat-form[hidden]{display:none!important}
+.itrack-chat-widget .itrack-chat-unread[hidden]{display:none!important}
 .itrack-chat-widget .itrack-chat-form{margin:0;background:#fff}
 .itrack-chat-widget .itrack-chat-form textarea{min-width:0;width:100%;box-sizing:border-box}
 .itrack-chat-widget .itrack-chat-status{overflow-wrap:anywhere}

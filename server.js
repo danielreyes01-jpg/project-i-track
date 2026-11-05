@@ -4471,7 +4471,8 @@ app.get("/api/chat/messages/:contactUserId", requireLogin, async (req, res) => {
     if (!relationship) return res.status(403).json({ message: "This conversation is not available for your account." });
     const messages = await db("adviser_student_messages")
       .where({ adviser_user_id: relationship.adviserUserId, student_user_id: relationship.studentUserId })
-      .orderBy("created_at", "asc").limit(300);
+      .orderBy("created_at", "desc").orderBy("id", "desc").limit(300);
+    messages.reverse(); // Show the latest messages in chronological order.
     const senderIds = [...new Set(messages.map((message) => message.sender_user_id))];
     const senders = senderIds.length ? await db("users").whereIn("id", senderIds).select("id", "firstname", "middlename", "lastname", "role") : [];
     const senderById = new Map(senders.map((sender) => [String(sender.id), sender]));
@@ -4505,12 +4506,20 @@ app.post("/api/chat/messages/:contactUserId/read", requireLogin, async (req, res
     const relationship = await resolveChatRelationship(user, req.params.contactUserId);
     if (!relationship) return res.status(403).json({ message: "This conversation is not available for your account." });
     const readAt = new Date().toISOString();
-    const updated = await db("adviser_student_messages")
+    const messageIds = (req.body || {}).messageIds;
+    if (messageIds !== undefined && (!Array.isArray(messageIds) || !messageIds.length || messageIds.length > 300 || messageIds.some((id) => typeof id !== "string" || !id.trim()))) {
+      return res.status(400).json({ message: "Provide between 1 and 300 message IDs to mark as read." });
+    }
+    const readQuery = db("adviser_student_messages")
       .where({ adviser_user_id: relationship.adviserUserId, student_user_id: relationship.studentUserId })
       .whereNot({ sender_user_id: user.id })
-      .whereNull("read_at")
-      .update({ read_at: readAt });
-    return res.json({ message: updated ? "Messages marked as read." : "No unread messages.", updated: Number(updated || 0), read_at: readAt });
+      .whereNull("read_at");
+    if (messageIds) readQuery.whereIn("id", messageIds);
+    const updated = await readQuery.update({ read_at: readAt });
+    const remaining = await db("adviser_student_messages")
+      .where({ adviser_user_id: relationship.adviserUserId, student_user_id: relationship.studentUserId })
+      .whereNot({ sender_user_id: user.id }).whereNull("read_at").count({ count: "id" }).first();
+    return res.json({ message: updated ? "Messages marked as read." : "No unread messages.", updated: Number(updated || 0), read_at: readAt, unread_count: Number(remaining.count || 0) });
   } catch (error) {
     return res.status(500).json({ message: "Unable to mark messages as read.", detail: error.message });
   }
