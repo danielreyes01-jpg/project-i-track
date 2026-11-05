@@ -1441,6 +1441,8 @@ app.get("/api/admin/learner-summary", requireSupervisorOrAdmin, async (req, res)
         "l.district",
         "l.school"
       )
+      .orderByRaw("CASE WHEN MAX(l.created_at) IS NULL THEN 1 ELSE 0 END ASC")
+      .orderBy("latest_created_at", "desc")
       .orderBy("u.lastname", "asc")
       .orderBy("u.firstname", "asc")
       .orderBy("l.district", "asc")
