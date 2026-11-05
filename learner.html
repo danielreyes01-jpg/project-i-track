@@ -729,6 +729,19 @@
 		.adm-gate-actions button { border:0; border-radius:12px; padding:12px 20px; font:inherit; font-weight:800; cursor:pointer; }
 		.adm-gate-close { color:#0b3d51; background:#fff; }
 		.adm-gate-request { color:#102f3d; background:#ffd447; }
+		#myLearnersSection { scroll-margin-top:100px; }
+		#myLearnersSection .my-learners-table { min-width:1100px; }
+		#myLearnersSection .my-learners-table td { vertical-align:top; }
+		#myLearnersSection .record-action-cell { width:270px;min-width:250px; }
+		#myLearnersSection .record-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start; }
+		#myLearnersSection .record-actions button { display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:38px;margin:0!important;padding:8px 10px!important;border-radius:9px!important;font-size:.78rem!important;line-height:1.3;white-space:normal; }
+		#myLearnersSection .record-actions .btn-edit { background:#e5f0ff!important;color:#174c87!important; }
+		#myLearnersSection .record-actions .btn-replace-document { background:#fff1c2!important;color:#734b05!important; }
+		#myLearnersSection .record-actions .request-meta { grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin:0; }
+		#myLearnersSection .request-file { margin:0;font-size:.72rem;line-height:1.4;overflow-wrap:anywhere; }
+		#myLearnersSection tr.is-recently-saved td { background:#e9f9ef!important; }
+		#myLearnersSection tr.is-recently-saved td:first-child { box-shadow:inset 4px 0 #138a5b; }
+		.saved-record-label { display:block;width:fit-content;margin-top:5px;border-radius:999px;background:#d3f1df;color:#08633b;padding:3px 8px;font-size:.7rem;font-weight:800; }
 		#learnerForm .actions { justify-content:flex-end;flex-wrap:wrap; }
 		#learnerForm .actions .btn { display:inline-flex;align-items:center;justify-content:center;gap:8px; }
 		#learnerForm .actions .btn-back { margin-left:0; }
@@ -1132,8 +1145,18 @@
 			let approvedFlpRequests = [];
 			let savingLearner = false;
 			let saveTrigger = null;
+			let recentlySavedLrn = "";
+			let savedRecordsRefresh = Promise.resolve();
 			document.getElementById("closeLearnerSaveSuccess").addEventListener("click", function () { learnerSaveSuccess.close(); });
-			learnerSaveSuccess.addEventListener("close", function () { if (saveTrigger && saveTrigger.isConnected) saveTrigger.focus(); });
+			function focusSavedLearner() {
+				if (!recentlySavedLrn) return;
+				const row = Array.from(myLearnersBody.querySelectorAll("tr[data-learner-lrn]")).find(function (item) { return item.dataset.learnerLrn === recentlySavedLrn; });
+				const target = row || myLearnersSection;
+				target.tabIndex = -1;
+				target.focus({ preventScroll: true });
+				target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: row ? "center" : "start" });
+			}
+			learnerSaveSuccess.addEventListener("close", function () { savedRecordsRefresh.then(focusSavedLearner); });
 			function clearApprovedFlpSelection() {
 				approvedFlpSelect.value = "";
 				districtSelect.disabled = false; schoolSelect.disabled = false;
@@ -1576,6 +1599,9 @@
 				}
 			}
 
+			function escapeRecordText(value) {
+				return String(value == null ? "" : value).replace(/[&<>"']/g, function (character) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]; });
+			}
 			async function loadMyLearners() {
 				try {
 					const approvalRequestFetch = userRole === 'supervisor'
@@ -1601,7 +1627,9 @@
 						}, {})
 						: {};
 					const learners = Array.isArray(payload.learners) ? payload.learners : [];
-					const displayedLearners = learners.slice(0, MY_LEARNERS_DISPLAY_LIMIT);
+					const savedLearner = learners.find(function (item) { return String(item.learner_code) === recentlySavedLrn; });
+					const orderedLearners = savedLearner ? [savedLearner].concat(learners.filter(function (item) { return item.id !== savedLearner.id; })) : learners;
+					const displayedLearners = orderedLearners.slice(0, MY_LEARNERS_DISPLAY_LIMIT);
 					myLearnersCount.textContent = String(learners.length);
 					if (myLearnersShown) myLearnersShown.textContent = String(displayedLearners.length);
 					if (!learners.length) {
@@ -1622,22 +1650,23 @@
 							? "Request Again"
 							: requestStatus === "rejected"
 							? "Request Again"
-							: "Request for ADM Approval Letter";
+						: "Request Approval";
 						const recordActions = userRole === 'supervisor'
 							? '<span class="status-pill" style="background:#e8f1f4;color:#365a6c;">View only</span>'
-							: '<button class="btn-edit" type="button" data-learner-id="' + lr.id + '">Edit</button><button class="btn-request" type="button" data-request-learner-id="' + lr.id + '"' + (requestDisabled ? ' disabled' : '') + '>' + requestLabel + '</button><div class="request-meta">' +
-								(fileName ? ('<div class="request-file">Uploaded: ' + fileName + '</div>') : '<div class="request-file">Uploaded: None</div>') +
-								'<button class="btn-replace-document" type="button" data-replace-request-id="' + (requestInfo ? requestInfo.id : '') + '"' + (replaceDisabled ? ' disabled' : '') + '>Replace Document</button>' +
-							'</div>';
-						return '<tr>' +
-							'<td>' + (lr.learner_code || '-') + '</td>' +
-							'<td>' + (lr.family_name || '-') + '</td>' +
-							'<td>' + (lr.firstname || '-') + '</td>' +
-							'<td>' + (lr.grade || '-') + '</td>' +
-							'<td>' + (lr.district || '-') + '</td>' +
-							'<td>' + (lr.school || '-') + '</td>' +
-							'<td>' + (lr.teacher_adviser || '-') + '</td>' +
-							'<td>' + recordActions + '</td>' +
+							: '<div class="record-actions"><button class="btn-edit" type="button" data-learner-id="' + escapeRecordText(lr.id) + '"><span aria-hidden="true">✎</span> Edit</button><button class="btn-request" type="button" title="Request for ADM Approval Letter" data-request-learner-id="' + escapeRecordText(lr.id) + '"' + (requestDisabled ? ' disabled' : '') + '>' + requestLabel + '</button><div class="request-meta">' +
+								(fileName ? ('<div class="request-file">Uploaded: ' + escapeRecordText(fileName) + '</div>') : '<div class="request-file">Uploaded: None</div>') +
+								'<button class="btn-replace-document" type="button" data-replace-request-id="' + escapeRecordText(requestInfo ? requestInfo.id : '') + '"' + (replaceDisabled ? ' disabled' : '') + '>Replace Document</button>' +
+							'</div></div>';
+						const isSaved = String(lr.learner_code) === recentlySavedLrn;
+						return '<tr data-learner-lrn="' + escapeRecordText(lr.learner_code) + '"' + (isSaved ? ' class="is-recently-saved" tabindex="-1"' : '') + '>' +
+							'<td>' + escapeRecordText(lr.learner_code || '-') + (isSaved ? '<span class="saved-record-label">✓ Saved</span>' : '') + '</td>' +
+							'<td>' + escapeRecordText(lr.family_name || '-') + '</td>' +
+							'<td>' + escapeRecordText(lr.firstname || '-') + '</td>' +
+							'<td>' + escapeRecordText(lr.grade || '-') + '</td>' +
+							'<td>' + escapeRecordText(lr.district || '-') + '</td>' +
+							'<td>' + escapeRecordText(lr.school || '-') + '</td>' +
+							'<td>' + escapeRecordText(lr.teacher_adviser || '-') + '</td>' +
+							'<td class="record-action-cell">' + recordActions + '</td>' +
 							'</tr>';
 					}).join('');
 				} catch (e) {
@@ -2053,6 +2082,8 @@
 					editingLearnerId = null;
 					editIndicator.style.display = 'none';
 					setMessage(wasSaved, "success");
+					recentlySavedLrn = learnerCode;
+					savedRecordsRefresh = loadMyLearners();
 					learnerSaveSuccess.showModal();
 					document.getElementById("closeLearnerSaveSuccess").focus();
 					form.reset();
@@ -2061,7 +2092,6 @@
 					if (teacherAdviserInput && currentUser) teacherAdviserInput.value = [currentUser.firstname, currentUser.middlename, currentUser.lastname].filter(Boolean).join(' ').trim();
 					renderSchoolOptions("", "");
 					loadLearnerSummary();
-					loadMyLearners();
 					loadApprovedFlpRequests();
 				} catch (error) {
 					const msg = String(error && error.message ? error.message : "");
