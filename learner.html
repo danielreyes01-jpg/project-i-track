@@ -2087,6 +2087,12 @@
 					const payload = await parseApiPayload(response);
 
 					if (!response.ok) {
+						if (payload.code === "ADM_APPROVAL_MISMATCH") {
+							approvedFlpHelp.textContent = payload.message;
+							setMessage(payload.message, "error");
+							document.getElementById("firstName").focus();
+							return;
+						}
 						if (payload.code === "ADM_APPROVAL_REQUIRED") {
 							showAdmGateModal(payload.message || "The student has No Document Request in the System.");
 							setMessage(payload.message || "Approved FLP Request required.", "error");

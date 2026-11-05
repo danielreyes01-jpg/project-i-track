@@ -14,7 +14,7 @@ const xlsx = require("xlsx");
 const ExcelJS = require("exceljs");
 const JSZip = require("jszip");
 const { createTemplatedDocxBuffer } = require("./report-docx");
-const { approvedFlpQuery, matchesApprovedLearner, scopeLearnerQuery } = require("./approved-flp");
+const { approvedFlpQuery, matchesApprovedLearner, scopeLearnerQuery, approvedMatchIssues } = require("./approved-flp");
 
 dotenv.config();
 
@@ -2192,12 +2192,12 @@ app.post("/api/learners", requireTeacherOrPrincipal, async (req, res) => {
 	  return res.status(403).json({ message: "School principals can add learner records only for their assigned school." });
 	}
 
-	const learnerNameKey = normalizeLearnerNameKey(firstname, middlename, family_name);
 	const approvedFlpId = String((req.body || {}).approved_flp_request_id || "").trim();
 	let approvalQuery = approvedFlpQuery(db, req.schoolStaffUser);
 	if (approvedFlpId) approvalQuery = approvalQuery.where("ar.id", approvedFlpId);
-	else approvalQuery = approvalQuery.where("ar.learner_name_key", learnerNameKey).where("ar.district", String(district).trim()).where("ar.school", String(school).trim());
-	const approvedAdmRequest = await approvalQuery.first("ar.id", "ar.learner_name", "ar.district", "ar.school");
+	const approvedAdmRequest = approvedFlpId
+	  ? await approvalQuery.first("ar.id", "ar.learner_name", "ar.district", "ar.school")
+	  : (await approvalQuery.select("ar.id", "ar.learner_name", "ar.district", "ar.school")).find((request) => matchesApprovedLearner(request, req.body));
 	if (!approvedAdmRequest) {
 	  return res.status(409).json({
 		code: "ADM_APPROVAL_REQUIRED",
@@ -2205,7 +2205,11 @@ app.post("/api/learners", requireTeacherOrPrincipal, async (req, res) => {
 	  });
 	}
 	if (!matchesApprovedLearner(approvedAdmRequest, req.body, normalizeLearnerNameKey)) {
-	  return res.status(409).json({ code: "ADM_APPROVAL_REQUIRED", message: "Learner name, school and district must match the selected approved FLP request." });
+	  const fields = approvedMatchIssues(approvedAdmRequest, req.body);
+	  return res.status(409).json({
+	    code: "ADM_APPROVAL_MISMATCH", mismatched_fields: fields,
+	    message: "An approved FLP request was found. Please check the " + fields.join(" and ") + ". Approved learner: " + approvedAdmRequest.learner_name + "; school: " + approvedAdmRequest.school + "; district: " + approvedAdmRequest.district + "."
+	  });
 	}
 	const enrolled = await db("learners").where({ district: approvedAdmRequest.district, school: approvedAdmRequest.school }).select("approved_flp_request_id", "firstname", "middlename", "family_name", "district", "school");
 	if (enrolled.some((learner) => learner.approved_flp_request_id === approvedAdmRequest.id || matchesApprovedLearner(approvedAdmRequest, learner, normalizeLearnerNameKey))) {

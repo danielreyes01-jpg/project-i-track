@@ -12,10 +12,48 @@ function approvedFlpQuery(db, staff) {
   return query;
 }
 
-function matchesApprovedLearner(request, data, normalizeName) {
-  return Boolean(request && normalizeName(request.learner_name) === normalizeName(data.firstname, data.middlename, data.family_name)
-    && String(request.district || '').trim() === String(data.district || '').trim()
-    && String(request.school || '').trim() === String(data.school || '').trim());
+function nameTokens(value) {
+  return String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+}
+function locationKey(value) {
+  return String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+function approvedNameMatches(requestName, data) {
+  const remaining = nameTokens(requestName);
+  const first = nameTokens(data.firstname), family = nameTokens(data.family_name);
+  if (!first.length || !family.length) return false;
+  // First and family names must match in full, including compound names.
+  // The FLP form may use either "Family, First Middle" or "First Middle Family".
+  for (const token of [...first, ...family]) {
+    const index = remaining.indexOf(token);
+    if (index < 0) return false;
+    remaining.splice(index, 1);
+  }
+  const middle = /^(?:n\/?a|none|-)?$/i.test(String(data.middlename || '').trim()) ? [] : nameTokens(data.middlename);
+  if (remaining.length !== middle.length) return false;
+  // Match full middle names first; only middle initials may expand to full names.
+  const unmatched = [...middle];
+  for (let index = remaining.length - 1; index >= 0; index--) {
+    const exact = unmatched.indexOf(remaining[index]);
+    if (exact >= 0) { remaining.splice(index, 1); unmatched.splice(exact, 1); }
+  }
+  return remaining.every((token) => {
+    const index = unmatched.findIndex((other) => (token.length === 1 || other.length === 1) && token[0] === other[0]);
+    if (index < 0) return false;
+    unmatched.splice(index, 1); return true;
+  });
+}
+function approvedMatchIssues(request, data) {
+  if (!request) return ['approval'];
+  const issues = [];
+  if (!approvedNameMatches(request.learner_name, data)) issues.push('learner name');
+  if (!locationKey(request.district) || locationKey(request.district) !== locationKey(data.district)) issues.push('district');
+  if (!locationKey(request.school) || locationKey(request.school) !== locationKey(data.school)) issues.push('school');
+  return issues;
+}
+function matchesApprovedLearner(request, data) {
+  return approvedMatchIssues(request, data).length === 0;
 }
 function scopeLearnerQuery(query, staff, prefix = '') {
   const role = String((staff || {}).role || '').toLowerCase();
@@ -34,4 +72,4 @@ function scopeLearnerQuery(query, staff, prefix = '') {
   }
   return query;
 }
-module.exports = { approvedFlpQuery, matchesApprovedLearner, scopeLearnerQuery };
+module.exports = { approvedFlpQuery, matchesApprovedLearner, scopeLearnerQuery, approvedMatchIssues };
