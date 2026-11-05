@@ -1376,7 +1376,9 @@ function initializeAdviserStudentChat() {
 			status.classList.toggle('is-error', isError);
 		};
 		const updateUnread = () => {
-			const total = contacts.reduce((sum, contact) => sum + (contact.mode !== 'history' && Number.isFinite(Number(contact.unread)) ? Math.max(0, Number(contact.unread)) : 0), 0);
+			// Match the online-only directory; never show an unread badge for a hidden contact.
+			// Offline unread messages remain saved and are counted when that user reconnects.
+			const total = contacts.reduce((sum, contact) => sum + (contact.online && contact.mode !== 'history' && Number.isFinite(Number(contact.unread)) ? Math.max(0, Number(contact.unread)) : 0), 0);
 			unreadBadge.textContent = total > 99 ? '99+' : String(total);
 			unreadBadge.hidden = !total;
 			launcher.classList.toggle('has-unread', total > 0);
