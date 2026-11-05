@@ -729,6 +729,23 @@
 		.adm-gate-actions button { border:0; border-radius:12px; padding:12px 20px; font:inherit; font-weight:800; cursor:pointer; }
 		.adm-gate-close { color:#0b3d51; background:#fff; }
 		.adm-gate-request { color:#102f3d; background:#ffd447; }
+		#learnerForm .actions { justify-content:flex-end;flex-wrap:wrap; }
+		#learnerForm .actions .btn { display:inline-flex;align-items:center;justify-content:center;gap:8px; }
+		#learnerForm .actions .btn-back { margin-left:0; }
+		#learnerForm .actions .btn-clear { background:#fbbf24!important;color:#472b04!important; }
+		#learnerForm .actions .btn-clear:hover { background:#f59e0b!important; }
+		#learnerForm .actions .btn svg { width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+		.approved-flp-panel { margin:0 0 24px;padding:20px;border:1px solid #b7d9e3;border-radius:16px;background:#f1f9fc; }
+		.approved-flp-panel[hidden] { display:none; }
+		.approved-flp-panel p { margin:10px 0;color:#34576b;line-height:1.5; }
+		#learnerSaveSuccess { position:fixed;inset:0;margin:auto;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:32px;border:1px solid #6bb2b7;border-radius:22px;background:linear-gradient(145deg,#103c53,#092c40);color:#fff;text-align:center;box-shadow:0 24px 70px #0005; }
+		#learnerSaveSuccess::backdrop { background:#071d2bb3;backdrop-filter:blur(4px); }
+		#learnerSaveSuccess h2,#learnerSaveSuccess p { color:#fff!important;margin:16px 0; }
+		.learner-save-check { display:block;margin:auto;width:88px;height:88px;fill:none;stroke:#60e3ab;stroke-width:4;stroke-linecap:round;stroke-linejoin:round; }
+		#learnerSaveSuccess[open] .learner-save-check circle { stroke-dasharray:240;stroke-dashoffset:240;animation:learner-saved-draw .55s ease forwards; }
+		#learnerSaveSuccess[open] .learner-save-check path { stroke-dasharray:70;stroke-dashoffset:70;animation:learner-saved-draw .4s .45s ease forwards; }
+		@keyframes learner-saved-draw { to { stroke-dashoffset:0; } }
+		@media(prefers-reduced-motion:reduce) { #learnerSaveSuccess[open] .learner-save-check circle,#learnerSaveSuccess[open] .learner-save-check path { animation:none;stroke-dashoffset:0; } }
 	</style>
 </head>
 <body>
@@ -753,6 +770,12 @@
 			<div id="editIndicator" class="edit-indicator">✏️ Editing: <span id="editingName">—</span> &nbsp;<button type="button" style="background:none;border:none;color:#1e40af;font-weight:800;cursor:pointer;font-size:0.85rem;padding:0;" id="cancelEditBtn">Cancel Edit</button></div>
 
 			<form id="learnerForm" action="#" method="post" novalidate>
+			<section id="approvedFlpPanel" class="approved-flp-panel" aria-labelledby="approvedFlpLabel">
+				<div class="field"><label id="approvedFlpLabel" for="approvedFlpRequest">Enroll from an approved FLP request</label>
+				<select id="approvedFlpRequest" aria-describedby="approvedFlpHelp"><option value="">Loading approved learners…</option></select></div>
+				<p id="approvedFlpHelp" role="status">Only approved, not-yet-enrolled learners for your school and district are available.</p>
+				<button id="refreshApprovedFlp" type="button" class="tool">Refresh approved learners</button>
+			</section>
 
 			<!-- Learner Identity -->
 			<div class="section-label">Learner Information</div>
@@ -982,9 +1005,9 @@
 			<div id="learnerMessage" class="message-box" role="status" aria-live="polite"></div>
 
 				<div class="actions">
-					<button class="btn btn-save" type="submit">Save</button>
-					<button class="btn btn-clear" type="button" id="clearBtn">Clear</button>
-					<button class="btn btn-back" type="button" onclick="window.location.href='account.html'">Back to Account</button>
+					<button class="btn btn-save" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg><span>Save</span></button>
+					<button class="btn btn-clear" type="button" id="clearBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-12 12H4l-3-3L16 3ZM10 9l5 5M8 20h14"/></svg><span>Clear</span></button>
+					<button class="btn btn-back" type="button" onclick="window.location.href='account.html'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg><span>Back to Account</span></button>
 				</div>
 			</form>
 		</main>
@@ -1054,6 +1077,12 @@
 		</div>
 	</div>
 
+	<dialog id="learnerSaveSuccess" aria-labelledby="learnerSaveSuccessTitle" aria-describedby="learnerSaveSuccessDescription">
+		<svg class="learner-save-check" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="38"/><path d="M24 44l14 14 27-29"/></svg>
+		<h2 id="learnerSaveSuccessTitle">Learner record saved</h2>
+		<p id="learnerSaveSuccessDescription">The learner information has been saved successfully.</p>
+		<button id="closeLearnerSaveSuccess" type="button" class="tool">Done</button>
+	</dialog>
 	<script>
 		(function () {
 			const admGateModal = document.getElementById("admGateModal");
@@ -1096,6 +1125,49 @@
 			const summaryTotalLearners = document.getElementById("summaryTotalLearners");
 			const summaryScope = document.getElementById("summaryScope");
 			let currentUser = null;
+			const approvedFlpPanel = document.getElementById("approvedFlpPanel");
+			const approvedFlpSelect = document.getElementById("approvedFlpRequest");
+			const approvedFlpHelp = document.getElementById("approvedFlpHelp");
+			const learnerSaveSuccess = document.getElementById("learnerSaveSuccess");
+			let approvedFlpRequests = [];
+			let savingLearner = false;
+			let saveTrigger = null;
+			document.getElementById("closeLearnerSaveSuccess").addEventListener("click", function () { learnerSaveSuccess.close(); });
+			learnerSaveSuccess.addEventListener("close", function () { if (saveTrigger && saveTrigger.isConnected) saveTrigger.focus(); });
+			function clearApprovedFlpSelection() {
+				approvedFlpSelect.value = "";
+				districtSelect.disabled = false; schoolSelect.disabled = false;
+				approvedFlpPanel.hidden = userRole === "supervisor";
+				approvedFlpHelp.textContent = "Select the approved learner, then enter the first, middle and family name exactly as approved. School and district are filled automatically.";
+			}
+			async function loadApprovedFlpRequests() {
+				if (userRole === "supervisor") { approvedFlpPanel.hidden = true; return; }
+				const previous = approvedFlpSelect.value;
+				approvedFlpSelect.disabled = true;
+				try {
+					const response = await fetch("/api/learners/approved-flp", { credentials: "include", cache: "no-store" });
+					const data = await parseApiPayload(response);
+					if (!response.ok) throw new Error(data.message || "Unable to load approved FLP learners.");
+					approvedFlpRequests = Array.isArray(data.requests) ? data.requests : [];
+					approvedFlpSelect.replaceChildren(new Option(approvedFlpRequests.length ? "Select an approved learner" : "No approved learners available", ""));
+					approvedFlpRequests.forEach(function (request) { approvedFlpSelect.add(new Option(request.learner_name + " — " + request.school + " — " + request.district, request.id)); });
+					if (approvedFlpRequests.some(function (request) { return request.id === previous; })) approvedFlpSelect.value = previous;
+					else if (!editingLearnerId) clearApprovedFlpSelection();
+					if (!approvedFlpRequests.length) approvedFlpHelp.textContent = "No approved learners are available for your assigned school and district. Ask your principal to submit the FLP request and wait for approval, then refresh this list.";
+				} catch (error) {
+					approvedFlpRequests = []; approvedFlpSelect.replaceChildren(new Option("Unable to load approved learners", ""));
+					approvedFlpHelp.textContent = error.message;
+				} finally { approvedFlpSelect.disabled = false; }
+			}
+			document.getElementById("refreshApprovedFlp").addEventListener("click", loadApprovedFlpRequests);
+			approvedFlpSelect.addEventListener("change", function () {
+				const selected = approvedFlpRequests.find(function (request) { return request.id === approvedFlpSelect.value; });
+				if (!selected) { clearApprovedFlpSelection(); return; }
+				setDistrictSchool(selected.district, selected.school);
+				districtSelect.disabled = true; schoolSelect.disabled = true;
+				approvedFlpHelp.textContent = "Approved learner: " + selected.learner_name + ". Enter this name in the first, middle and family name fields below. Approved by the administrator on " + (selected.reviewed_at ? new Date(selected.reviewed_at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila" }) : "the recorded approval date") + ".";
+			});
+			form.addEventListener("reset", function () { clearApprovedFlpSelection(); });
 			const readonlyNotice = document.getElementById("readonlyNotice");
 			const editIndicator = document.getElementById("editIndicator");
 			const editingNameSpan = document.getElementById("editingName");
@@ -1655,6 +1727,8 @@
 			}
 
 			function fillFormForEdit(lr) {
+				approvedFlpPanel.hidden = true;
+				districtSelect.disabled = Boolean(lr.approved_flp_request_id); schoolSelect.disabled = Boolean(lr.approved_flp_request_id);
 				const setVal = function(id, val) {
 					const el = document.getElementById(id);
 					if (el) el.value = val || '';
@@ -1792,7 +1866,7 @@
 			});
 
 			checkSession().then(function() {
-				loadDistrictSchoolReference();
+				loadDistrictSchoolReference().then(loadApprovedFlpRequests);
 				loadLearnerSummary();
 				loadMyLearners();
 			});
@@ -1861,7 +1935,11 @@
 
 			form.addEventListener("submit", async function (event) {
 				event.preventDefault();
+				if (savingLearner) return;
 				clearMessage();
+				if (!editingLearnerId && !approvedFlpSelect.value) {
+					setMessage("Select an approved FLP learner before saving the new learner record.", "error"); approvedFlpSelect.focus(); return;
+				}
 
 				const learnerCode = document.getElementById("learnerCode").value.trim();
 				const studentUsername = studentUsernameInput.value.trim();
@@ -1923,11 +2001,15 @@
 						? (isLocalNodeMode ? ("/api/learners/" + editingLearnerId) : ("api/learners-update.php?id=" + encodeURIComponent(editingLearnerId)))
 						: apiUrl("/learners");
 					const method = editingLearnerId ? (isLocalNodeMode ? "PUT" : "POST") : "POST";
+					savingLearner = true;
+					saveTrigger = event.submitter || form.querySelector('[type="submit"]');
+					if (saveTrigger) saveTrigger.disabled = true;
 					const response = await fetch(url, {
 						method: method,
 						credentials: "include",
 						headers: { "Content-Type": "application/json" },
 						body: JSON.stringify({
+							approved_flp_request_id: editingLearnerId ? undefined : approvedFlpSelect.value,
 							learner_code: learnerCode,
 							student_username: studentUsername,
 							student_password: studentPassword,
@@ -1974,6 +2056,8 @@
 					editingLearnerId = null;
 					editIndicator.style.display = 'none';
 					setMessage(wasSaved, "success");
+					learnerSaveSuccess.showModal();
+					document.getElementById("closeLearnerSaveSuccess").focus();
 					form.reset();
 					updateGadgetSpecifyField();
 					setCredentialMode(true);
@@ -1981,6 +2065,7 @@
 					renderSchoolOptions("", "");
 					loadLearnerSummary();
 					loadMyLearners();
+					loadApprovedFlpRequests();
 				} catch (error) {
 					const msg = String(error && error.message ? error.message : "");
 					if (msg.toLowerCase().includes("failed to fetch")) {
@@ -1988,7 +2073,7 @@
 						return;
 					}
 					setMessage(msg || "Failed to save learner record.", "error");
-				}
+				} finally { savingLearner = false; if (saveTrigger) saveTrigger.disabled = false; }
 			});
 		})();
 	</script>

@@ -14,6 +14,7 @@ const xlsx = require("xlsx");
 const ExcelJS = require("exceljs");
 const JSZip = require("jszip");
 const { createTemplatedDocxBuffer } = require("./report-docx");
+const { approvedFlpQuery, matchesApprovedLearner } = require("./approved-flp");
 
 dotenv.config();
 
@@ -2116,6 +2117,22 @@ function getStatusLabel(status) {
   return statusLabels[normalizedStatus] || (normalizedStatus.charAt(0).toUpperCase() + normalizedStatus.slice(1));
 }
 
+app.get("/api/learners/approved-flp", requireTeacherOrPrincipal, async (req, res) => {
+  try {
+    const requests = await approvedFlpQuery(db, req.schoolStaffUser)
+      .select("ar.id", "ar.learner_name", "ar.district", "ar.school", "ar.reviewed_at", "ar.requestor_name")
+      .orderBy("ar.reviewed_at", "desc");
+    let learnersQuery = db("learners").select("approved_flp_request_id", "firstname", "middlename", "family_name", "district", "school");
+    if (String(req.schoolStaffUser.role).toLowerCase() !== "admin") learnersQuery = learnersQuery.where({ district: req.schoolStaffUser.district || "", school: req.schoolStaffUser.school || "" });
+    const learners = await learnersQuery;
+    const available = requests.filter((request) => !learners.some((learner) => learner.approved_flp_request_id === request.id || matchesApprovedLearner(request, learner, normalizeLearnerNameKey)));
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json({ requests: available });
+  } catch (error) {
+    return res.status(500).json({ message: "Unable to load approved FLP learners." });
+  }
+});
+
 app.post("/api/learners", requireTeacherOrPrincipal, async (req, res) => {
   try {
     const {
@@ -2170,18 +2187,23 @@ app.post("/api/learners", requireTeacherOrPrincipal, async (req, res) => {
 	}
 
 	const learnerNameKey = normalizeLearnerNameKey(firstname, middlename, family_name);
-	const approvedAdmRequest = await db("adm_requests")
-	  .where({
-		requestor_user_id: req.session.userId,
-		learner_name_key: learnerNameKey,
-		status: "approved"
-	  })
-	  .first("id");
+	const approvedFlpId = String((req.body || {}).approved_flp_request_id || "").trim();
+	let approvalQuery = approvedFlpQuery(db, req.schoolStaffUser);
+	if (approvedFlpId) approvalQuery = approvalQuery.where("ar.id", approvedFlpId);
+	else approvalQuery = approvalQuery.where("ar.learner_name_key", learnerNameKey).where("ar.district", String(district).trim()).where("ar.school", String(school).trim());
+	const approvedAdmRequest = await approvalQuery.first("ar.id", "ar.learner_name", "ar.district", "ar.school");
 	if (!approvedAdmRequest) {
 	  return res.status(409).json({
 		code: "ADM_APPROVAL_REQUIRED",
-		message: "The student has No Document Request in the System. Submit the FLP Request Form and wait for approval before saving the learner record."
+		message: "No approved FLP request is available for this learner in your assigned school and district. Ask the principal to submit the FLP Request Form and wait for approval."
 	  });
+	}
+	if (!matchesApprovedLearner(approvedAdmRequest, req.body, normalizeLearnerNameKey)) {
+	  return res.status(409).json({ code: "ADM_APPROVAL_REQUIRED", message: "Learner name, school and district must match the selected approved FLP request." });
+	}
+	const enrolled = await db("learners").where({ district: approvedAdmRequest.district, school: approvedAdmRequest.school }).select("approved_flp_request_id", "firstname", "middlename", "family_name", "district", "school");
+	if (enrolled.some((learner) => learner.approved_flp_request_id === approvedAdmRequest.id || matchesApprovedLearner(approvedAdmRequest, learner, normalizeLearnerNameKey))) {
+	  return res.status(409).json({ message: "This approved FLP learner has already been enrolled. Refresh the approved learner list." });
 	}
 
 	const existingStudentAccount = await db("users")
@@ -2232,6 +2254,7 @@ app.post("/api/learners", requireTeacherOrPrincipal, async (req, res) => {
 	  });
 	  await trx("learners").insert({
 		id: learnerId,
+		approved_flp_request_id: approvedAdmRequest.id,
 		school_year: getActiveSchoolYear(date_started || nowIso),
 		user_id: req.session.userId,
 		adviser_user_id: req.session.userId,
@@ -2296,6 +2319,13 @@ app.put("/api/learners/:id", requireLogin, async (req, res) => {
       phil_iri_result, rma_result, ellna_result,
       utilization_learning_gadgets
     } = req.body || {};
+
+    if (existing.approved_flp_request_id) {
+      const approval = await db("adm_requests").where({ id: existing.approved_flp_request_id, status: "approved" }).first("learner_name", "district", "school");
+      if (!matchesApprovedLearner(approval, req.body, normalizeLearnerNameKey)) {
+        return res.status(409).json({ message: "The learner name, school and district must remain consistent with the linked approved FLP request." });
+      }
+    }
 
     if (learner_code && !/^\d{12}$/.test(String(learner_code).trim())) {
       return res.status(400).json({ message: "Learner LRN must be exactly 12 digits." });

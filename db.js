@@ -318,6 +318,11 @@ async function ensureSchema() {
   }
 
   const learnerColumns = await db("learners").columnInfo();
+  if (!learnerColumns.approved_flp_request_id) {
+    await db.schema.alterTable("learners", (table) => {
+      table.string("approved_flp_request_id", 64).nullable().unique();
+    });
+  }
   if (!learnerColumns.adviser_user_id || !learnerColumns.teacher_adviser) {
     await db.schema.alterTable("learners", (table) => {
       if (!learnerColumns.adviser_user_id) table.string("adviser_user_id", 64).nullable();
