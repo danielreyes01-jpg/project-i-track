@@ -14,7 +14,7 @@ const xlsx = require("xlsx");
 const ExcelJS = require("exceljs");
 const JSZip = require("jszip");
 const { createTemplatedDocxBuffer } = require("./report-docx");
-const { approvedFlpQuery, matchesApprovedLearner } = require("./approved-flp");
+const { approvedFlpQuery, matchesApprovedLearner, scopeLearnerQuery } = require("./approved-flp");
 
 dotenv.config();
 
@@ -1416,7 +1416,10 @@ app.get("/api/admin/approved-users", requireAdmin, async (req, res) => {
 
 app.get("/api/admin/learner-summary", requireSupervisorOrAdmin, async (req, res) => {
   try {
-    const summaryRows = await db("learners as l")
+    const summaryAccount = String(req.session.role || "").toLowerCase() === "supervisor"
+      ? await db("users").where({ id: req.session.userId }).first("id", "role", "district", "school")
+      : { role: "admin" };
+    const summaryRows = await scopeLearnerQuery(db("learners as l"), summaryAccount, "l.")
       .leftJoin("users as u", "l.user_id", "u.id")
       .select(
         "l.user_id",
@@ -1442,7 +1445,7 @@ app.get("/api/admin/learner-summary", requireSupervisorOrAdmin, async (req, res)
       .orderBy("l.district", "asc")
       .orderBy("l.school", "asc");
 
-    const totalRow = await db("learners").count({ total: "id" }).first();
+    const totalRow = await scopeLearnerQuery(db("learners"), summaryAccount).count({ total: "id" }).first();
     const totalLearners = Number((totalRow && totalRow.total) || 0);
 
     const summary = summaryRows.map((row) => ({
@@ -1456,7 +1459,7 @@ app.get("/api/admin/learner-summary", requireSupervisorOrAdmin, async (req, res)
       learner_count: Number(row.learner_count || 0)
     }));
 
-    return res.json({ summary, totalLearners });
+    return res.json({ summary, totalLearners, scope: summaryAccount && summaryAccount.role === "supervisor" ? "district" : "division" });
   } catch (error) {
     return res.status(500).json({ message: "Failed to fetch learner summary.", detail: error.message });
   }
@@ -1464,7 +1467,10 @@ app.get("/api/admin/learner-summary", requireSupervisorOrAdmin, async (req, res)
 
 app.get("/api/admin/grade-level-summary", requireSupervisorOrAdmin, async (req, res) => {
   try {
-    const rows = await db("learners as l")
+    const account = String(req.session.role || "").toLowerCase() === "supervisor"
+      ? await db("users").where({ id: req.session.userId }).first("id", "role", "district", "school")
+      : { role: "admin" };
+    const rows = await scopeLearnerQuery(db("learners as l"), account, "l.")
       .select("l.district", "l.school", "l.grade")
       .count({ learner_count: "l.id" })
       .groupBy("l.district", "l.school", "l.grade")
@@ -2297,11 +2303,13 @@ app.post("/api/learners", requireTeacherOrPrincipal, async (req, res) => {
 app.put("/api/learners/:id", requireLogin, async (req, res) => {
   try {
     const learnerId = String(req.params.id || "").trim();
-    const account = await db("users").where({ id: req.session.userId }).first("role", "district", "school");
+    const account = await db("users").where({ id: req.session.userId }).first("id", "role", "district", "school");
+    if (!["teacher", "principal", "admin"].includes(String((account || {}).role || "").toLowerCase())) return res.status(403).json({ message: "This account cannot edit learner records." });
     const isPrincipal = String((account || {}).role || "").toLowerCase() === "principal";
     let existingQuery = db("learners").where({ id: learnerId });
     if (isPrincipal) existingQuery = existingQuery.andWhere({ district: account.district, school: account.school });
     else existingQuery = existingQuery.andWhere({ user_id: req.session.userId });
+    existingQuery = scopeLearnerQuery(existingQuery, account);
     const existing = await existingQuery.first();
     if (!existing) {
       return res.status(404).json({ message: "Learner record not found." });
@@ -2373,13 +2381,8 @@ app.put("/api/learners/:id", requireLogin, async (req, res) => {
 
 app.get("/api/learners", requireLogin, async (req, res) => {
   try {
-    const user = await db("users").where({ id: req.session.userId }).first("role", "district", "school");
-    let query = db("learners");
-    const viewerRole = String((user || {}).role || "").toLowerCase();
-    if (viewerRole === "principal") query = query.where({ district: user.district, school: user.school });
-    else if (viewerRole === "supervisor") query = query.where({ district: user.district });
-    else if (viewerRole === "admin") query = query;
-    else query = query.where({ user_id: req.session.userId });
+    const user = await db("users").where({ id: req.session.userId }).first("id", "role", "district", "school");
+    const query = scopeLearnerQuery(db("learners"), user);
     const learners = await query
       .select("*")
       .orderBy("created_at", "desc");
@@ -2391,13 +2394,8 @@ app.get("/api/learners", requireLogin, async (req, res) => {
 
 app.get("/api/learners/export", requireLogin, async (req, res) => {
   try {
-    const user = await db("users").where({ id: req.session.userId }).first("role", "district", "school");
-    let query = db("learners");
-    const viewerRole = String((user || {}).role || "").toLowerCase();
-    if (viewerRole === "principal") query = query.where({ district: user.district, school: user.school });
-    else if (viewerRole === "supervisor") query = query.where({ district: user.district });
-    else if (viewerRole === "admin") query = query;
-    else query = query.where({ user_id: req.session.userId });
+    const user = await db("users").where({ id: req.session.userId }).first("id", "role", "district", "school");
+    const query = scopeLearnerQuery(db("learners"), user);
     const learners = await query
       .select("*")
       .orderBy("created_at", "desc");

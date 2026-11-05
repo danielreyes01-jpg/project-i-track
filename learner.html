@@ -1449,11 +1449,8 @@
 				}
 
 				try {
-					const adminKey = String(localStorage.getItem("adminAccessKey") || "").trim();
-					if (adminKey || isSupervisorOrAdmin) {
-						const fetchOptions = adminKey
-							? { headers: { "x-admin-key": adminKey } }
-							: { credentials: "include" };
+					if (isSupervisorOrAdmin) {
+						const fetchOptions = { credentials: "include" };
 						const adminResponse = await fetch(apiUrl("/admin/learner-summary"), fetchOptions);
 						if (adminResponse.ok) {
 							const adminPayload = await parseApiPayload(adminResponse);
@@ -1469,7 +1466,7 @@
 									};
 								})
 								: [];
-							summaryScope.textContent = "All Users";
+							summaryScope.textContent = userRole === "supervisor" ? "Assigned District" : "All Users";
 							summaryTotalLearners.textContent = String(Number(adminPayload.totalLearners || 0));
 							renderSummaryRows(rows);
 							return;
