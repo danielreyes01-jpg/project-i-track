@@ -1,14 +1,12 @@
 const crypto = require('crypto');
 // Shared authorization for principal-approved FLP enrollment. Never trust form location.
 function approvedFlpQuery(db, staff) {
-  const query = db('adm_requests as ar').leftJoin('users as requester', 'requester.id', 'ar.requestor_user_id')
-    .where('ar.status', 'approved');
+  const query = db('adm_requests as ar').where('ar.status', 'approved');
   const role = String(staff.role || '').toLowerCase();
   if (!['admin', 'teacher', 'principal'].includes(role)) return query.whereRaw('1 = 0');
   if (role !== 'admin') {
     if (!String(staff.district || '').trim() || !String(staff.school || '').trim()) return query.whereRaw('1 = 0');
-    query.where('ar.district', String(staff.district).trim()).where('ar.school', String(staff.school).trim())
-      .where(function () { this.where('requester.role', 'principal').orWhere('ar.requestor_user_id', staff.id); });
+    query.where('ar.district', String(staff.district).trim()).where('ar.school', String(staff.school).trim());
   }
   return query;
 }

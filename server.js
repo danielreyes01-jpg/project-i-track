@@ -2135,9 +2135,14 @@ app.get("/api/learners/approved-flp", requireTeacherOrPrincipal, async (req, res
     let learnersQuery = db("learners").select("approved_flp_request_id", "firstname", "middlename", "family_name", "district", "school");
     if (String(req.schoolStaffUser.role).toLowerCase() !== "admin") learnersQuery = learnersQuery.where({ district: req.schoolStaffUser.district || "", school: req.schoolStaffUser.school || "" });
     const learners = await learnersQuery;
-    const available = requests.filter((request) => !learners.some((learner) => learner.approved_flp_request_id === request.id || matchesApprovedLearner(request, learner, normalizeLearnerNameKey)));
+    const options = requests.map((request) => ({
+      ...request,
+      already_enrolled: learners.some((learner) => learner.approved_flp_request_id === request.id || matchesApprovedLearner(request, learner, normalizeLearnerNameKey))
+    }));
     res.setHeader("Cache-Control", "private, no-store");
-    return res.json({ requests: mergeApprovedFlpOptions(available) });
+    const visibleOptions = String(req.schoolStaffUser.role || "").toLowerCase() === "admin"
+      ? options : options.filter((request) => !request.already_enrolled);
+    return res.json({ requests: mergeApprovedFlpOptions(visibleOptions) });
   } catch (error) {
     return res.status(500).json({ message: "Unable to load approved FLP learners." });
   }

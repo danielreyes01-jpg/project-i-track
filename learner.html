@@ -804,7 +804,7 @@
 			<section id="approvedFlpPanel" class="approved-flp-panel" aria-labelledby="approvedFlpLabel">
 				<div class="field"><label id="approvedFlpLabel" for="approvedFlpRequest">Enroll from an approved FLP request</label>
 				<select id="approvedFlpRequest" aria-describedby="approvedFlpHelp"><option value="">Loading approved learners…</option></select></div>
-				<p id="approvedFlpHelp" role="status">Only approved, not-yet-enrolled learners for your school and district are available.</p>
+				<p id="approvedFlpHelp" role="status">Teachers and principals see only approved learners not yet enrolled for their school and district. Administrators can view all approved learners.</p>
 				<button id="refreshApprovedFlp" type="button" class="tool">Refresh approved learners</button>
 			</section>
 
@@ -1193,10 +1193,15 @@
 					if (!response.ok) throw new Error(data.message || "Unable to load approved FLP learners.");
 					approvedFlpRequests = Array.isArray(data.requests) ? data.requests : [];
 					approvedFlpSelect.replaceChildren(new Option(approvedFlpRequests.length ? "Select an approved learner" : "No approved learners available", ""));
-					approvedFlpRequests.forEach(function (request) { approvedFlpSelect.add(new Option(request.learner_name + " — " + request.school + " — " + request.district, request.id)); });
-					if (approvedFlpRequests.some(function (request) { return request.id === previous; })) approvedFlpSelect.value = previous;
+					approvedFlpRequests.forEach(function (request) {
+						const option = new Option(request.learner_name + " — " + request.school + " — " + request.district + (request.already_enrolled ? " — Already enrolled" : ""), request.id);
+						option.disabled = Boolean(request.already_enrolled);
+						approvedFlpSelect.add(option);
+					});
+					if (approvedFlpRequests.some(function (request) { return request.id === previous && !request.already_enrolled; })) approvedFlpSelect.value = previous;
 					else if (!editingLearnerId) clearApprovedFlpSelection();
 					if (!approvedFlpRequests.length) approvedFlpHelp.textContent = "No approved learners are available for your assigned school and district. Ask your principal to submit the FLP request and wait for approval, then refresh this list.";
+					else if (approvedFlpRequests.every(function (request) { return request.already_enrolled; })) approvedFlpHelp.textContent = "All approved learners listed are already enrolled. Their names remain visible for reference; edit the existing saved learner record instead of enrolling again.";
 				} catch (error) {
 					approvedFlpRequests = []; approvedFlpSelect.replaceChildren(new Option("Unable to load approved learners", ""));
 					approvedFlpHelp.textContent = error.message;
@@ -1205,7 +1210,7 @@
 			document.getElementById("refreshApprovedFlp").addEventListener("click", loadApprovedFlpRequests);
 			approvedFlpSelect.addEventListener("change", function () {
 				const selected = approvedFlpRequests.find(function (request) { return request.id === approvedFlpSelect.value; });
-				if (!selected) { clearApprovedFlpSelection(); return; }
+				if (!selected || selected.already_enrolled) { clearApprovedFlpSelection(); return; }
 				setDistrictSchool(selected.district, selected.school);
 				districtSelect.disabled = true; schoolSelect.disabled = true;
 				approvedFlpHelp.textContent = "Approved learner: " + selected.learner_name + ". Enter this name in the first, middle and family name fields below. Approved by the administrator on " + (selected.reviewed_at ? new Date(selected.reviewed_at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila" }) : "the recorded approval date") + ".";
