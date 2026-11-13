@@ -322,6 +322,8 @@
 		.password-reset-fields input { border-color: rgba(151, 207, 220, 0.62); background: #fff; color: #123047; }
 		.password-reset-fields input:focus { outline: 3px solid rgba(255, 201, 40, 0.28); border-color: #ffc928; }
 		.password-reset-help { margin-top: 9px; color: #fff !important; font-size: 0.74rem; }
+		.password-reset-error { margin-top: 12px; padding: 10px 12px; border: 1px solid #ff9f98; border-radius: 8px; background: #552634; color: #fff; font-size: 0.85rem; line-height: 1.4; }
+		.password-reset-error[hidden] { display: none !important; }
 		.password-reset-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }
 		.password-reset-dialog .btn-secondary { background: #dceef3; color: #0b4e68; }
 		.password-reset-dialog .btn-primary { background: #ffc928; color: #123047; }
@@ -519,7 +521,7 @@
 	</main>
 
 	<div id="passwordResetOverlay" class="password-reset-overlay" role="dialog" aria-modal="true" aria-labelledby="passwordResetTitle">
-		<form id="passwordResetForm" class="password-reset-dialog">
+		<form id="passwordResetForm" class="password-reset-dialog" novalidate>
 			<h2 id="passwordResetTitle">Reset user password</h2>
 			<p id="passwordResetAccount">Enter a new password for this approved account.</p>
 			<div class="password-reset-fields">
@@ -527,6 +529,7 @@
 				<label>Confirm new password<input id="confirmUserPassword" type="password" autocomplete="new-password" required minlength="8"></label>
 			</div>
 			<div class="password-reset-help">Use 8+ characters with uppercase, lowercase, number, and special character. Resetting the password signs the user out of any active session.</div>
+			<div id="passwordResetError" class="password-reset-error" role="alert" hidden></div>
 			<div class="password-reset-actions">
 				<button id="cancelPasswordReset" class="btn-secondary" type="button">Cancel</button>
 				<button id="submitPasswordReset" class="btn-primary" type="submit">Reset Password</button>
@@ -559,6 +562,7 @@
 			const approvedUsers = document.getElementById("approvedUsers");
 			const passwordResetOverlay = document.getElementById("passwordResetOverlay");
 			const passwordResetForm = document.getElementById("passwordResetForm");
+			const passwordResetError = document.getElementById("passwordResetError");
 			const passwordResetAccount = document.getElementById("passwordResetAccount");
 			const newUserPassword = document.getElementById("newUserPassword");
 			const confirmUserPassword = document.getElementById("confirmUserPassword");
@@ -851,12 +855,19 @@
 				}
 			}
 
+			function setPasswordResetError(text, field) {
+				passwordResetError.hidden = !text;
+				passwordResetError.textContent = text;
+				if (field) field.focus();
+			}
+
 			function openPasswordReset(button) {
 				if (submitPasswordReset.disabled) return;
 				passwordResetTrigger = button;
 				passwordResetUserId = String(button.getAttribute("data-id") || "");
 				const accountName = String(button.getAttribute("data-user-name") || "this user");
 				passwordResetAccount.textContent = "Enter a new password for " + accountName + ".";
+				setPasswordResetError("");
 				newUserPassword.value = "";
 				confirmUserPassword.value = "";
 				passwordResetOverlay.classList.add("open");
@@ -872,10 +883,20 @@
 
 			passwordResetForm.addEventListener("submit", async function (event) {
 				event.preventDefault();
-				if (!passwordResetUserId || submitPasswordReset.disabled) return;
-				if (newUserPassword.value !== confirmUserPassword.value) {
-					setMessage("New password and confirmation do not match.", "error");
-					confirmUserPassword.focus();
+				if (submitPasswordReset.disabled) return;
+				setPasswordResetError("");
+				if (!passwordResetUserId) {
+					setPasswordResetError("No account selected. Close this dialog and reopen it from the account row.");
+					return;
+				}
+				const newPassword = newUserPassword.value;
+				const confirmPassword = confirmUserPassword.value;
+				if (newPassword.length < 8 || !/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || !/[0-9]/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
+					setPasswordResetError("Use at least 8 characters, including uppercase, lowercase, a number, and a special character.", newUserPassword);
+					return;
+				}
+				if (newPassword !== confirmPassword) {
+					setPasswordResetError("New password and confirmation do not match.", confirmUserPassword);
 					return;
 				}
 
@@ -885,26 +906,30 @@
 				try {
 					const response = await fetch("/api/admin/reset-user-password", {
 						method: "POST",
+						credentials: "same-origin",
 						headers: getAdminHeaders(true),
 						body: JSON.stringify({
 							userId: passwordResetUserId,
-							newPassword: newUserPassword.value,
-							confirmPassword: confirmUserPassword.value
+							newPassword,
+							confirmPassword
 						})
 					});
-					const payload = await parseApiPayload(response);
+					const payload = await response.json().catch(() => null);
+					if (response.status === 401 || response.status === 403) throw new Error("Administrator access could not be verified. Sign in again or check the admin access key.");
+					if (!payload || !payload.message) throw new Error("The server did not confirm the password reset. Check your connection and try again.");
 					if (!response.ok) throw new Error(payload.message || "Password reset failed.");
-					closePasswordReset();
 					setMessage(payload.message || "Password reset successfully.", "success");
-					passwordResetSuccess.showModal();
-					closePasswordResetSuccess.focus();
 				} catch (error) {
-					setMessage(error.message || "Password reset failed.", "error");
+					setPasswordResetError(error.message || "Password reset failed.");
+					return;
 				} finally {
 					submitPasswordReset.disabled = false;
 					cancelPasswordReset.disabled = false;
 					submitPasswordReset.textContent = "Reset Password";
 				}
+				closePasswordReset();
+				passwordResetSuccess.showModal();
+				closePasswordResetSuccess.focus();
 			});
 
 			cancelPasswordReset.addEventListener("click", closePasswordReset);
