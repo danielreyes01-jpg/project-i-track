@@ -416,7 +416,7 @@ function simplifyNavigation(navMenu) {
 			signOut.setAttribute('onclick', "window.location.href='signout.html'");
 			navMenu.appendChild(signOut);
 		}
-		const administratorOrder = ['FLP Request Form', 'Learner Record', 'Dashboard', 'ADM Approval', 'Student Dashboard', 'Student Profile', 'Learning Resources', 'Reports', 'User Management', 'Database'];
+		const administratorOrder = ['FLP Request Form', 'Learner Record', 'Dashboard', 'ADM Approval', 'Student Dashboard', 'LSCP Submissions', 'Student Profile', 'Learning Resources', 'Reports', 'User Management', 'Database'];
 		const orderAnchor = navMenu.querySelector('.nav-greeting, .nav-item-signout');
 		administratorOrder.forEach((label) => {
 			const item = Array.from(navMenu.querySelectorAll('.nav-item')).find((candidate) => String(candidate.textContent || '').replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase() === label.toLowerCase());
@@ -431,7 +431,10 @@ function simplifyNavigation(navMenu) {
 			const user = payload && payload.user;
 			renderSidebarAccountProfile(user);
 			const role = String((user && user.role) || '').trim().toLowerCase();
-			if (role !== 'principal') Array.from(navMenu.querySelectorAll('.nav-item')).filter((item) => String(item.getAttribute('onclick') || item.getAttribute('href') || '').includes('lscp-submission.html')).forEach((item) => item.remove());
+			Array.from(navMenu.querySelectorAll('.nav-item')).filter((item) => String(item.getAttribute('onclick') || item.getAttribute('href') || '').includes('lscp-submission.html')).forEach((item) => {
+				if (!['principal', 'admin'].includes(role)) item.remove();
+				else { item.textContent = role === 'admin' ? 'LSCP Submissions' : 'LSCP Submission'; item.dataset.navLabel = item.textContent; }
+			});
 			if (role === 'student' && !navMenu.dataset.studentNavigationLoaded) {
 				navMenu.dataset.studentNavigationLoaded = 'true';
 				const studentItems = [
@@ -527,7 +530,7 @@ function simplifyNavigation(navMenu) {
 				navMenu.dataset.adminNavigationLoaded = 'true';
 				const adminItems = [
 					['FLP Request Form', 'adm-request.html'], ['Learner Record', 'learner.html'], ['Dashboard', 'dashboard.html'], ['ADM Approval', 'approval-request.html'],
-					['Student Dashboard', 'admin-students.html'], ['Student Profile', 'student-profile.html'], ['Learning Resources', 'learning-resources.html'], ['Reports', 'reports.html'], ['User Management', 'user.html'], ['Database', 'database.html']
+					['Student Dashboard', 'admin-students.html'], ['LSCP Submissions', 'lscp-submission.html'], ['Student Profile', 'student-profile.html'], ['Learning Resources', 'learning-resources.html'], ['Reports', 'reports.html'], ['User Management', 'user.html'], ['Database', 'database.html']
 				];
 				const existing = () => Array.from(navMenu.querySelectorAll('.nav-item')).map((item) =>
 					String(item.dataset.navLabel || item.textContent || '').replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase()

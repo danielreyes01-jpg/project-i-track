@@ -647,6 +647,21 @@ async function ensureSchema() {
     });
   }
 
+  if (!(await db.schema.hasTable("lscp_submissions"))) {
+    await db.schema.createTable("lscp_submissions", (table) => {
+      table.string("id", 64).primary();
+      table.string("principal_user_id", 64).notNullable();
+      table.string("submitter_name", 300).notNullable();
+      table.string("district", 150).notNullable();
+      table.string("school_id", 30).notNullable();
+      table.string("school_name", 255).notNullable();
+      table.string("school_year", 20).notNullable();
+      table.string("created_at", 40).notNullable();
+      table.unique(["district", "school_id", "school_year"], "uq_lscp_school_year");
+      table.index(["principal_user_id"], "idx_lscp_principal");
+    });
+  }
+
   const schoolYearTables = [
     ["learners", "date_started"],
     ["learning_resources", "created_at"],

@@ -4581,6 +4581,8 @@ app.post("/api/chat/messages/:contactUserId/read", requireLogin, async (req, res
   }
 });
 
+require("./lscp-submissions").registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistrictSchoolReference, getActiveSchoolYear });
+
 app.use("/api", (req, res, next) => {
   if (String(req.path || "").startsWith("/admin/database/")) return next();
   return res.status(404).json({ message: "API route not found." });
@@ -4612,7 +4614,7 @@ app.use((err, req, res, next) => {
 const ADMIN_DATABASE_TABLES = [
   "users", "learners", "learning_resources", "online_quizzes", "online_quiz_questions",
   "online_quiz_attempts", "approval_requests", "adm_requests", "student_module_progress",
-  "student_attendance", "adviser_student_messages"
+  "student_attendance", "adviser_student_messages", "lscp_submissions"
 ];
 
 app.get("/api/admin/database/status", requireAdmin, async (req, res) => {
@@ -4661,8 +4663,8 @@ app.get("/lscp-submission.html", async (req, res) => {
     const account = await hasActiveAccountSession(req);
     res.setHeader("Cache-Control", "private, no-store");
     if (!account) return res.redirect("/index.html");
-    if (String(account.role || "").trim().toLowerCase() !== "principal") {
-      return res.status(403).type("text").send("LSCP Submission is available only to school principal accounts.");
+    if (!["principal", "admin"].includes(String(account.role || "").trim().toLowerCase())) {
+      return res.status(403).type("text").send("LSCP Submission is available only to school principals and administrators.");
     }
     return res.type("html").send(require("./lscp-submission-page"));
   } catch (error) {
