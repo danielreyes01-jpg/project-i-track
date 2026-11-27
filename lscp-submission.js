@@ -4,7 +4,7 @@
   const districtFilter = element('lscpFilterDistrict'), schoolFilter = element('lscpFilterSchool');
   const submit = element('lscpSubmit'), refresh = element('lscpRefresh');
   const pdfInput = element('lscpPdfInput');
-  let schools = [], submissions = [], role = '', saving = false, pdfFile = null;
+  let schools = [], directorySchools = [], submissions = [], role = '', saving = false, pdfFile = null;
   element('lscpChoosePdf').addEventListener('click', () => pdfInput.click());
   pdfInput.addEventListener('change', () => {
     const file = pdfInput.files && pdfInput.files[0];
@@ -47,9 +47,9 @@
   }
   function populateFilters() {
     const selectedDistrict = districtFilter.value, selectedSchool = schoolFilter.value;
-    const districts = [...new Set(submissions.map((row) => row.district))].sort();
+    const districts = [...new Set(directorySchools.map((row) => row.district))].sort();
     options(districtFilter, districts.map((value) => [value, value]), 'All districts', selectedDistrict);
-    const visible = submissions.filter((row) => !districtFilter.value || row.district === districtFilter.value);
+    const visible = directorySchools.filter((row) => !districtFilter.value || row.district === districtFilter.value);
     const schoolMap = new Map(visible.map((row) => [row.school_id, row.school_id + ' — ' + row.school_name]));
     options(schoolFilter, [...schoolMap.entries()].sort((a, b) => a[1].localeCompare(b[1])), 'All schools', selectedSchool);
   }
@@ -123,11 +123,16 @@
       element('lscpSchool').textContent = role === 'admin' ? 'All schools' : user.school || 'Not assigned';
       element('lscpDistrict').textContent = role === 'admin' ? 'All districts' : user.district || 'Not assigned';
       element('lscpAdminSection').hidden = role !== 'admin'; element('lscpPrincipalSection').hidden = role !== 'principal';
+      const reference = await request('/api/reference/district-schools');
+      directorySchools = (reference.districts || []).flatMap((name) => (reference.schoolsByDistrict[name] || []).map((school) => ({ district: name, school_id: String(school.id || ''), school_name: school.name }))).filter((school) => school.school_id);
       if (role === 'admin') { element('lscpSubtitle').textContent = 'Review school LSCP documents, organized by district and school.'; }
       else {
-        const data = await request('/api/lscp/options'); schools = Array.isArray(data.schools) ? data.schools : [];
+        const data = await request('/api/lscp/options');
+        const assigned = Array.isArray(data.schools) ? data.schools : [];
+        schools = directorySchools;
         element('lscpYear').textContent = data.school_year || '—';
-        options(district, [...new Set(schools.map((school) => school.district))].map((name) => [name, name]), 'Select district'); syncSchoolOptions();
+        options(district, [...new Set(schools.map((school) => school.district))].map((name) => [name, name]), 'Select district', user.district);
+        schoolId.value = assigned[0] && assigned[0].school_id || ''; syncSchoolOptions();
         element('lscpFields').disabled = !schools.length;
         if (!schools.length) message(data.message || 'Your assigned school could not be matched to the directory.', true);
       }

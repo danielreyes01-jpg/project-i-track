@@ -35,13 +35,15 @@ module.exports = `<!doctype html>
     .lscp-entry { display:grid;grid-template-columns:1.3fr .8fr 1fr;gap:12px;padding:12px 0;border-top:1px solid #e4edf0; }
     .lscp-entry small { display:block;margin-bottom:4px;color:#637c89; }
     @media(max-width:720px) { main { padding:12px; }.lscp-hero,.lscp-workspace { padding:20px; }.lscp-grid,.lscp-entry { grid-template-columns:1fr; } }
-    body.lscp-page main.lscp-main { width:calc(100% - 40px);max-width:1160px;margin:24px auto!important;padding:0; }
+    body.lscp-page main.lscp-main { width:calc(100% - 32px);max-width:none;margin:24px auto!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important; }
     .lscp-hero { display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px 30px;background:linear-gradient(120deg,#eaf5fb,#f1faf5);box-shadow:none; }
+    .lscp-hero>div { position:relative;z-index:1;max-width:calc(100% - 180px); }
     .lscp-eyebrow { display:block;color:#147360;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px; }
-    .lscp-hero h1 { font-size:clamp(1.7rem,3vw,2.25rem);margin:0 0 8px;line-height:1.2; }
+    .lscp-hero h1 { font-size:clamp(1.7rem,3vw,2.25rem);margin:0 0 8px;line-height:1.2;max-width:1000px; }
     .lscp-hero p { margin:0;max-width:650px;font-size:.92rem; }
     .lscp-hero-icon { display:grid;place-items:center;flex:none;width:78px;height:78px;background:#fff;border:1px solid #d5e7ee;border-radius:22px;color:#177b91; }
     .lscp-hero-icon svg { width:38px;height:38px; }
+    @media(max-width:720px) { .lscp-hero>div { max-width:100%; } }
     .lscp-account { gap:8px;margin-top:18px;font-size:.76rem; }
     .lscp-account>span { padding:6px 11px;border:1px solid #cfe2e7;border-radius:999px;background:#ffffffb8; }
     .lscp-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px; }
@@ -81,13 +83,13 @@ module.exports = `<!doctype html>
     <button class="nav-item" type="button" onclick="window.location.href='account.html'">My Account</button>
   </nav>
   <main class="lscp-main">
-    <section class="lscp-hero" aria-labelledby="lscp-title">
-      <div><span class="lscp-eyebrow">Project I-TRACK · School submission portal</span>
+    <section class="lscp-hero itrack-abstract-hero itrack-abstract-students" aria-labelledby="lscp-title">
+      <div>
       <h1 id="lscp-title">Learning and Service Continuity Plan Submission</h1>
       <p id="lscpSubtitle">Submit your school’s LSCP PDF and keep your submission in one place.</p>
-      <div class="lscp-account"><span>School: <span id="lscpSchool">Loading…</span></span><span>District: <span id="lscpDistrict">Loading…</span></span></div></div>
-      <span class="lscp-hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6m-3 3 3-3 3 3"/></svg></span>
+      </div>
     </section>
+    <div class="lscp-account"><span>School: <span id="lscpSchool">Loading…</span></span><span>District: <span id="lscpDistrict">Loading…</span></span></div>
     <section class="lscp-stats" aria-label="Submission overview">
       <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">▤</span><div><small>Submissions</small><strong id="lscpTotalSubmissions">0</strong></div></div>
       <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">◇</span><div><small>Districts represented</small><strong id="lscpDistrictCount">0</strong></div></div>
@@ -96,7 +98,7 @@ module.exports = `<!doctype html>
     <div id="lscpStatus" class="lscp-status" role="status" aria-live="polite" hidden></div>
     <section id="lscpPrincipalSection" class="lscp-workspace" aria-labelledby="lscp-form-title" hidden>
       <h2 id="lscp-form-title">Submit your LSCP</h2>
-      <p class="lscp-section-note">Confirm your assigned school details, then attach the PDF document.</p>
+      <p class="lscp-section-note">Select a district to see its schools. Confirm your assigned school details, then attach the PDF document. Submissions must match your account’s assigned school.</p>
       <p>School year: <strong id="lscpYear">—</strong></p>
       <form id="lscpForm" novalidate>
         <fieldset id="lscpFields" disabled><div class="lscp-grid">

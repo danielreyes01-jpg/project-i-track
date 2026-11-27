@@ -1501,6 +1501,9 @@ function initializeAdviserStudentChat() {
 			if (open) { resizeDirectory(directoryRatio); loadContacts(); }
 		};
 		launcher.addEventListener('click', () => setPanelOpen(!panelOpen));
+		launcher.addEventListener('mouseenter', () => {
+			if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !panelOpen) setPanelOpen(true);
+		});
 		close.addEventListener('click', () => setPanelOpen(false));
 		markReadButton.addEventListener('click', async () => {
 			if (!selectedContactId || conversationReadOnly) return;
