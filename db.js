@@ -662,6 +662,17 @@ async function ensureSchema() {
     });
   }
 
+  const lscpColumns = await db("lscp_submissions").columnInfo();
+  if (!lscpColumns.document_data) {
+    await db.schema.alterTable("lscp_submissions", (table) => {
+      table.string("document_name", 255).nullable();
+      table.string("document_mime_type", 100).nullable();
+      table.integer("document_size").nullable();
+      table.specificType("document_data", DB_CLIENT === "mysql2" ? "LONGBLOB" : DB_CLIENT === "pg" ? "BYTEA" : "BLOB").nullable();
+      table.string("document_uploaded_at", 40).nullable();
+    });
+  }
+
   const schoolYearTables = [
     ["learners", "date_started"],
     ["learning_resources", "created_at"],

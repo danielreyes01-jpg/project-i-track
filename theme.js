@@ -362,6 +362,14 @@ function initializeStudentScrollTop() {
 	refresh();
 }
 
+function createLscpMenuIcon() {
+	const icon = document.createElement('span');
+	icon.className = 'nav-item-icon';
+	icon.setAttribute('aria-hidden', 'true');
+	icon.innerHTML = '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6m-3 3 3-3 3 3"/></svg>';
+	return icon;
+}
+
 function simplifyNavigation(navMenu) {
 	const currentPage = String(window.location.pathname || '').split('/').pop().toLowerCase() || 'dashboard.html';
 	const iconByLabel = [
@@ -390,7 +398,7 @@ function simplifyNavigation(navMenu) {
 	if (hasAdministratorNavigation) {
 		const requiredAdministratorItems = [
 			['FLP Request Form', 'adm-request.html'], ['Learner Record', 'learner.html'], ['Dashboard', 'dashboard.html'], ['ADM Approval', 'approval-request.html'],
-			['Student Dashboard', 'admin-students.html'], ['Student Profile', 'student-profile.html'], ['Learning Resources', 'learning-resources.html'], ['Reports', 'reports.html'], ['User Management', 'user.html'], ['Database', 'database.html']
+			['Student Dashboard', 'admin-students.html'], ['LSCP Submissions', 'lscp-submission.html'], ['Student Profile', 'student-profile.html'], ['Learning Resources', 'learning-resources.html'], ['Reports', 'reports.html'], ['User Management', 'user.html'], ['Database', 'database.html']
 		];
 		const currentLabels = () => Array.from(navMenu.querySelectorAll('.nav-item')).map((item) => String(item.textContent || '').replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase());
 		requiredAdministratorItems.forEach(([label, target]) => {
@@ -433,7 +441,7 @@ function simplifyNavigation(navMenu) {
 			const role = String((user && user.role) || '').trim().toLowerCase();
 			Array.from(navMenu.querySelectorAll('.nav-item')).filter((item) => String(item.getAttribute('onclick') || item.getAttribute('href') || '').includes('lscp-submission.html')).forEach((item) => {
 				if (!['principal', 'admin'].includes(role)) item.remove();
-				else { item.textContent = role === 'admin' ? 'LSCP Submissions' : 'LSCP Submission'; item.dataset.navLabel = item.textContent; }
+				else { const label = role === 'admin' ? 'LSCP Submissions' : 'LSCP Submission'; item.replaceChildren(createLscpMenuIcon(), document.createTextNode(label)); item.dataset.navLabel = label; }
 			});
 			if (role === 'student' && !navMenu.dataset.studentNavigationLoaded) {
 				navMenu.dataset.studentNavigationLoaded = 'true';
@@ -563,9 +571,9 @@ function simplifyNavigation(navMenu) {
 		if (/^(adm|flp) request( form)?$/i.test(cleanLabel)) cleanLabel = 'FLP Request Form';
 		if (cleanLabel) {
 			const icon = (iconByLabel.find(([pattern]) => pattern.test(cleanLabel)) || [null, '•'])[1];
-			const iconSpan = document.createElement('span');
+			const iconSpan = /lscp submission/i.test(cleanLabel) ? createLscpMenuIcon() : document.createElement('span');
 			iconSpan.className = 'nav-item-icon';
-			iconSpan.textContent = icon;
+			if (!/lscp submission/i.test(cleanLabel)) iconSpan.textContent = icon;
 			iconSpan.setAttribute('aria-hidden', 'true');
 			item.replaceChildren(iconSpan, document.createTextNode(cleanLabel));
 			item.dataset.navLabel = cleanLabel;
@@ -840,6 +848,7 @@ function enforceRequiredFields(root = document) {
 			excludedTypes.includes(type) ||
 			control.disabled ||
 			control.readOnly ||
+			control.hasAttribute('data-optional') ||
 			isChoiceControl
 		) {
 			return;

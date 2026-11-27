@@ -35,9 +35,43 @@ module.exports = `<!doctype html>
     .lscp-entry { display:grid;grid-template-columns:1.3fr .8fr 1fr;gap:12px;padding:12px 0;border-top:1px solid #e4edf0; }
     .lscp-entry small { display:block;margin-bottom:4px;color:#637c89; }
     @media(max-width:720px) { main { padding:12px; }.lscp-hero,.lscp-workspace { padding:20px; }.lscp-grid,.lscp-entry { grid-template-columns:1fr; } }
+    body.lscp-page main.lscp-main { width:calc(100% - 40px);max-width:1160px;margin:24px auto!important;padding:0; }
+    .lscp-hero { display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px 30px;background:linear-gradient(120deg,#eaf5fb,#f1faf5);box-shadow:none; }
+    .lscp-eyebrow { display:block;color:#147360;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px; }
+    .lscp-hero h1 { font-size:clamp(1.7rem,3vw,2.25rem);margin:0 0 8px;line-height:1.2; }
+    .lscp-hero p { margin:0;max-width:650px;font-size:.92rem; }
+    .lscp-hero-icon { display:grid;place-items:center;flex:none;width:78px;height:78px;background:#fff;border:1px solid #d5e7ee;border-radius:22px;color:#177b91; }
+    .lscp-hero-icon svg { width:38px;height:38px; }
+    .lscp-account { gap:8px;margin-top:18px;font-size:.76rem; }
+    .lscp-account>span { padding:6px 11px;border:1px solid #cfe2e7;border-radius:999px;background:#ffffffb8; }
+    .lscp-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px; }
+    .lscp-stat { display:flex;align-items:center;gap:14px;padding:18px 20px;border:1px solid #dbe7ec;border-radius:16px;background:#fff; }
+    .lscp-stat-icon { display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;background:#e6f2fb;color:#12688e;font-size:1.35rem; }
+    .lscp-stat:nth-child(2) .lscp-stat-icon { color:#0d8067;background:#e5f6ee; }.lscp-stat:nth-child(3) .lscp-stat-icon { color:#7352b2;background:#f0ebfc; }
+    .lscp-stat small { display:block;color:#627989;font-size:.74rem; }.lscp-stat strong { display:block;font-size:1.65rem;color:#15384f;line-height:1.25;margin-top:4px; }
+    .lscp-workspace { margin-top:18px;padding:24px;box-shadow:0 6px 22px #15384f05; }
+    .lscp-workspace h2 { margin:0;font-size:1.13rem; }.lscp-section-note { margin:6px 0 20px!important;font-size:.82rem; }
+    .lscp-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px; }
+    .lscp-grid select { min-height:44px;padding:10px 12px;box-shadow:none!important; }
+    .lscp-grid select:focus { outline:3px solid #cce9f0;border-color:#4e9bb2; }
+    .lscp-button { display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-top:18px;min-height:40px;padding:9px 14px!important;font-size:.79rem!important;box-shadow:none!important; }
+    .lscp-button.secondary { border:1px solid #c8dce5!important;background:#f8fbfd!important;color:#1d637c!important; }
+    .lscp-toolbar .lscp-button { margin:0; }.lscp-toolbar { align-items:center; }
+    #lscpCount { margin:12px 0 0;font-size:.76rem;color:#6a7f8d; }
+    .lscp-upload { margin-top:20px;padding:20px;border:1px dashed #9fbfcd;border-radius:14px;background:#f7fbfd;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap; }
+    .lscp-upload strong { display:block;font-size:.9rem; }.lscp-upload p { margin:5px 0 0;font-size:.76rem; }.lscp-upload .lscp-button { margin:0; }
+    #lscpPdfName { display:block;max-width:100%;overflow-wrap:anywhere;margin-top:8px;color:#126c62;font-size:.8rem; }
+    .lscp-empty { margin-top:20px;border:1px dashed #d4e2e9;border-radius:15px;padding:30px 20px;text-align:center;background:#fafcfd; }
+    .lscp-empty-icon { display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:#eaf3f8;color:#40839b;font-size:1.7rem; }
+    .lscp-empty h3 { margin:0;color:#23465c;font-size:1rem; }.lscp-empty p { margin:8px auto 0;max-width:480px;font-size:.82rem; }.lscp-empty .lscp-button { margin-top:16px; }
+    .lscp-district h3 { display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:.97rem; }
+    .lscp-pill { display:inline-block;padding:4px 9px;border-radius:999px;background:#edf5f8;color:#426b7c;font-size:.68rem;font-weight:700; }
+    .lscp-school-head { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px; }.lscp-school-head h4 { margin:0; }
+    .lscp-file-row { display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:12px;font-size:.78rem; }.lscp-file-row .lscp-button { margin:0; }
+    @media(max-width:720px) { body.lscp-page main.lscp-main { width:calc(100% - 24px);margin:16px auto!important; }.lscp-hero { padding:22px; }.lscp-hero-icon { display:none; }.lscp-stats { gap:8px; }.lscp-stat { padding:14px 10px;display:block; }.lscp-stat-icon { display:none; }.lscp-stat strong { font-size:1.4rem; }.lscp-stat small { font-size:.65rem; }.lscp-filter-grid { grid-template-columns:1fr; }.lscp-workspace { padding:20px; } }
   </style>
 </head>
-<body>
+<body class="lscp-page">
   <nav class="nav-menu" aria-label="Principal navigation">
     <button class="nav-item" type="button" onclick="window.location.href='adm-request.html'">FLP Request Form</button>
     <button class="nav-item" type="button" onclick="window.location.href='learner.html'">Learner Record</button>
@@ -46,35 +80,45 @@ module.exports = `<!doctype html>
     <button class="nav-item" type="button" onclick="window.location.href='reports.html'">School Reports</button>
     <button class="nav-item" type="button" onclick="window.location.href='account.html'">My Account</button>
   </nav>
-  <main>
+  <main class="lscp-main">
     <section class="lscp-hero" aria-labelledby="lscp-title">
+      <div><span class="lscp-eyebrow">Project I-TRACK · School submission portal</span>
       <h1 id="lscp-title">LSCP Submission</h1>
-      <p id="lscpSubtitle">Submit your school details and view LSCP school entries.</p>
-      <div class="lscp-account"><span>School: <span id="lscpSchool">Loading…</span></span><span>District: <span id="lscpDistrict">Loading…</span></span></div>
+      <p id="lscpSubtitle">Submit your school’s LSCP PDF and keep your submission in one place.</p>
+      <div class="lscp-account"><span>School: <span id="lscpSchool">Loading…</span></span><span>District: <span id="lscpDistrict">Loading…</span></span></div></div>
+      <span class="lscp-hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6m-3 3 3-3 3 3"/></svg></span>
+    </section>
+    <section class="lscp-stats" aria-label="Submission overview">
+      <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">▤</span><div><small>Submissions</small><strong id="lscpTotalSubmissions">0</strong></div></div>
+      <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">◇</span><div><small>Districts represented</small><strong id="lscpDistrictCount">0</strong></div></div>
+      <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">⌂</span><div><small>Schools represented</small><strong id="lscpSchoolCount">0</strong></div></div>
     </section>
     <div id="lscpStatus" class="lscp-status" role="status" aria-live="polite" hidden></div>
     <section id="lscpPrincipalSection" class="lscp-workspace" aria-labelledby="lscp-form-title" hidden>
-      <h2 id="lscp-form-title">School details submission</h2>
-      <p>Select your assigned district, school ID and school name. The dropdowns are linked to the official school directory.</p>
-      <p>School year: <strong id="lscpYear">—</strong>. This form submits school details only; document uploads are not included.</p>
+      <h2 id="lscp-form-title">Submit your LSCP</h2>
+      <p class="lscp-section-note">Confirm your assigned school details, then attach the PDF document.</p>
+      <p>School year: <strong id="lscpYear">—</strong></p>
       <form id="lscpForm" novalidate>
         <fieldset id="lscpFields" disabled><div class="lscp-grid">
           <label for="lscpDistrictSelect">District<select id="lscpDistrictSelect" required><option value="">Select district</option></select></label>
           <label for="lscpSchoolIdSelect">School ID<select id="lscpSchoolIdSelect" required><option value="">Select school ID</option></select></label>
           <label for="lscpSchoolNameSelect">School Name<select id="lscpSchoolNameSelect" required><option value="">Select school name</option></select></label>
-        </div><button id="lscpSubmit" class="lscp-button" type="submit">Submit school details</button></fieldset>
+        </div>
+        <div class="lscp-upload"><div><strong>LSCP document</strong><p id="lscpPdfHelp">PDF only · Maximum file size: 10 MB</p><span id="lscpPdfName" role="status">No PDF selected</span></div><button id="lscpChoosePdf" class="lscp-button secondary" type="button"><span aria-hidden="true">↑</span> Upload PDF</button><input id="lscpPdfInput" name="document" type="file" accept=".pdf,application/pdf" aria-label="Select LSCP PDF document" aria-describedby="lscpPdfHelp" required hidden></div>
+        <button id="lscpSubmit" class="lscp-button" type="submit">Submit LSCP</button></fieldset>
       </form>
       <a class="lscp-back" href="/admin-students.html">← Back to Student Dashboard</a>
     </section>
     <section id="lscpAdminSection" class="lscp-workspace" aria-labelledby="lscp-admin-title" hidden>
-      <h2 id="lscp-admin-title">Filter submissions by district and school</h2>
-      <div class="lscp-grid">
-        <label for="lscpFilterDistrict">District<select id="lscpFilterDistrict"><option value="">All districts</option></select></label>
-        <label for="lscpFilterSchool">School<select id="lscpFilterSchool"><option value="">All schools</option></select></label>
+      <div class="lscp-toolbar"><h2 id="lscp-admin-title">Find a submission</h2><button id="lscpClearFilters" class="lscp-button secondary" type="button">Clear filters</button></div>
+      <p class="lscp-section-note">Choose a district or school to narrow the list. Leave both at “All” to view every submission.</p>
+      <div class="lscp-grid lscp-filter-grid">
+        <label for="lscpFilterDistrict">District<select id="lscpFilterDistrict" data-optional><option value="">All districts</option></select></label>
+        <label for="lscpFilterSchool">School<select id="lscpFilterSchool" data-optional><option value="">All schools</option></select></label>
       </div>
     </section>
     <section class="lscp-workspace" aria-labelledby="lscp-records-title">
-      <div class="lscp-toolbar"><h2 id="lscp-records-title">LSCP school entries</h2><button id="lscpRefresh" class="lscp-button" type="button">Refresh submissions</button></div>
+      <div class="lscp-toolbar"><h2 id="lscp-records-title">Submission directory</h2><button id="lscpRefresh" class="lscp-button secondary" type="button"><span aria-hidden="true">↻</span> Refresh</button></div>
       <p id="lscpCount" role="status">Loading submissions…</p>
       <div id="lscpRecords"></div>
     </section>

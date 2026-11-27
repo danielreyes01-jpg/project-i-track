@@ -3,7 +3,18 @@
   const district = element('lscpDistrictSelect'), schoolId = element('lscpSchoolIdSelect'), schoolName = element('lscpSchoolNameSelect');
   const districtFilter = element('lscpFilterDistrict'), schoolFilter = element('lscpFilterSchool');
   const submit = element('lscpSubmit'), refresh = element('lscpRefresh');
-  let schools = [], submissions = [], role = '', saving = false;
+  const pdfInput = element('lscpPdfInput');
+  let schools = [], submissions = [], role = '', saving = false, pdfFile = null;
+  element('lscpChoosePdf').addEventListener('click', () => pdfInput.click());
+  pdfInput.addEventListener('change', () => {
+    const file = pdfInput.files && pdfInput.files[0];
+    if (!file) { pdfFile = null; element('lscpPdfName').textContent = 'No PDF selected'; return; }
+    if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf') || file.size > 10 * 1024 * 1024) {
+      pdfFile = null; pdfInput.value = ''; element('lscpPdfName').textContent = 'No PDF selected';
+      message('Choose a PDF file that is 10 MB or smaller. Other formats are not accepted.', true); return;
+    }
+    pdfFile = file; element('lscpPdfName').textContent = file.name + ' · ' + Math.max(1, Math.ceil(file.size / 1024)) + ' KB'; message('');
+  });
   function message(text, error = false) {
     const status = element('lscpStatus'); status.hidden = !text; status.textContent = text || ''; status.classList.toggle('is-error', error);
   }
@@ -42,6 +53,8 @@
     const schoolMap = new Map(visible.map((row) => [row.school_id, row.school_id + ' — ' + row.school_name]));
     options(schoolFilter, [...schoolMap.entries()].sort((a, b) => a[1].localeCompare(b[1])), 'All schools', selectedSchool);
   }
+  function clearFilters() { districtFilter.value = ''; schoolFilter.value = ''; populateFilters(); render(); }
+  element('lscpClearFilters').addEventListener('click', clearFilters);
   function render() {
     const rows = submissions.filter((row) => role !== 'admin' || ((!districtFilter.value || row.district === districtFilter.value) && (!schoolFilter.value || row.school_id === schoolFilter.value)));
     const groups = new Map();
@@ -54,18 +67,32 @@
     const records = element('lscpRecords'); records.replaceChildren();
     let schoolCount = 0;
     groups.forEach((schoolGroups, name) => {
-      const section = node('section', null, 'lscp-district'); section.appendChild(node('h3', name));
+      const section = node('section', null, 'lscp-district');
+      const heading = node('h3', name); heading.appendChild(node('span', schoolGroups.size + (schoolGroups.size === 1 ? ' school' : ' schools'), 'lscp-pill')); section.appendChild(heading);
       schoolGroups.forEach((entries) => {
-        schoolCount += 1; const school = node('section', null, 'lscp-school'); school.appendChild(node('h4', entries[0].school_id + ' — ' + entries[0].school_name));
+        schoolCount += 1; const school = node('section', null, 'lscp-school');
+        const schoolHead = node('div', null, 'lscp-school-head'); schoolHead.append(node('h4', entries[0].school_name), node('span', 'School ID ' + entries[0].school_id, 'lscp-pill')); school.appendChild(schoolHead);
         entries.forEach((entry) => {
           const details = node('div', null, 'lscp-entry');
-          [['Submitted by', entry.submitter_name || 'Principal'], ['School year', entry.school_year], ['Submitted', time(entry.created_at)]].forEach(([label, value]) => { const field = node('div'); field.append(node('small', label), node('span', value)); details.appendChild(field); });
+          [['Submitted by', entry.submitter_name || 'Principal'], ['School year', entry.school_year], ['Submitted', time(entry.document_uploaded_at || entry.created_at)]].forEach(([label, value]) => { const field = node('div'); field.append(node('small', label), node('span', value)); details.appendChild(field); });
           school.appendChild(details);
+          const fileRow = node('div', null, 'lscp-file-row');
+          if (entry.document_name && entry.document_size) {
+            const link = node('a', '↓ Download PDF', 'lscp-button secondary'); link.href = '/api/lscp/submissions/' + encodeURIComponent(entry.id) + '/document'; link.download = entry.document_name; link.dataset.noLoader = 'true';
+            fileRow.append(node('span', entry.document_name), link);
+          } else fileRow.appendChild(node('span', 'PDF not attached to this earlier school entry.', 'lscp-pill'));
+          school.appendChild(fileRow);
         }); section.appendChild(school);
       }); records.appendChild(section);
     });
-    element('lscpCount').textContent = rows.length + ' submission(s) · ' + groups.size + ' district(s) · ' + schoolCount + ' school(s)';
-    if (!rows.length) records.appendChild(node('p', 'No LSCP school entries found for this view.'));
+    element('lscpTotalSubmissions').textContent = String(rows.length); element('lscpDistrictCount').textContent = String(groups.size); element('lscpSchoolCount').textContent = String(schoolCount);
+    element('lscpCount').textContent = rows.length + (rows.length === 1 ? ' submission' : ' submissions') + ' in this view · Dates shown in Philippine time';
+    if (!rows.length) {
+      const filtered = role === 'admin' && (districtFilter.value || schoolFilter.value);
+      const empty = node('div', null, 'lscp-empty'); empty.append(node('span', '▤', 'lscp-empty-icon'), node('h3', filtered ? 'No matching submissions' : 'No submissions yet'), node('p', filtered ? 'Try another district or school, or clear the filters to see all submissions.' : role === 'admin' ? 'LSCP submissions will appear here when a school principal uploads a PDF.' : 'Your submitted LSCP PDF will appear here with its school details and submission date.'));
+      if (filtered) { const reset = node('button', 'Clear filters', 'lscp-button secondary'); reset.type = 'button'; reset.addEventListener('click', clearFilters); empty.appendChild(reset); }
+      records.appendChild(empty);
+    }
   }
   async function loadSubmissions() {
     refresh.disabled = true;
@@ -80,12 +107,14 @@
     event.preventDefault(); if (saving) return;
     const selected = schools.find((school) => school.district === district.value && school.school_id === schoolId.value && school.school_id === schoolName.value);
     if (!selected) { message('Select a matching District, School ID and School Name.', true); district.focus(); return; }
+    if (!pdfFile) { message('Upload your LSCP document as a PDF before submitting.', true); element('lscpChoosePdf').focus(); return; }
     saving = true; submit.disabled = true; submit.textContent = 'Submitting…'; message('');
     try {
-      const result = await request('/api/lscp/submissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ district: selected.district, school_id: selected.school_id, school_name: selected.school_name }) });
-      message(result.message); await loadSubmissions();
+      const body = new FormData(); body.append('district', selected.district); body.append('school_id', selected.school_id); body.append('school_name', selected.school_name); body.append('document', pdfFile);
+      const result = await request('/api/lscp/submissions', { method: 'POST', body });
+      pdfFile = null; pdfInput.value = ''; element('lscpPdfName').textContent = 'No PDF selected'; message(result.message); await loadSubmissions();
     } catch (error) { message(error.message, true); }
-    finally { saving = false; submit.disabled = false; submit.textContent = 'Submit school details'; }
+    finally { saving = false; submit.disabled = false; submit.textContent = 'Submit LSCP'; }
   });
   (async () => {
     try {
@@ -94,7 +123,7 @@
       element('lscpSchool').textContent = role === 'admin' ? 'All schools' : user.school || 'Not assigned';
       element('lscpDistrict').textContent = role === 'admin' ? 'All districts' : user.district || 'Not assigned';
       element('lscpAdminSection').hidden = role !== 'admin'; element('lscpPrincipalSection').hidden = role !== 'principal';
-      if (role === 'admin') { element('lscpSubtitle').textContent = 'Review principal submissions grouped by district and school.'; }
+      if (role === 'admin') { element('lscpSubtitle').textContent = 'Review school LSCP documents, organized by district and school.'; }
       else {
         const data = await request('/api/lscp/options'); schools = Array.isArray(data.schools) ? data.schools : [];
         element('lscpYear').textContent = data.school_year || '—';
