@@ -32,12 +32,15 @@
   }
   function syncSchoolOptions() {
     const scoped = schools.filter((school) => school.district === district.value);
-    options(schoolId, scoped.map((school) => [school.school_id, school.school_id]), 'Select school ID', schoolId.value);
-    options(schoolName, scoped.map((school) => [school.school_id, school.school_name]), 'Select school name', schoolId.value);
+    options(schoolName, scoped.map((school) => [school.school_id, school.school_name]), 'Select school name', schoolName.value);
+    syncSchoolId();
   }
-  district.addEventListener('change', syncSchoolOptions);
-  schoolId.addEventListener('change', () => { schoolName.value = schoolId.value; });
-  schoolName.addEventListener('change', () => { schoolId.value = schoolName.value; });
+  function syncSchoolId() {
+    const selected = schools.find((school) => school.district === district.value && school.school_id === schoolName.value);
+    schoolId.value = selected ? selected.school_id : '';
+  }
+  district.addEventListener('change', () => { schoolName.value = ''; syncSchoolOptions(); });
+  schoolName.addEventListener('change', syncSchoolId);
   function time(value) {
     const date = new Date(value);
     return value && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' }).format(date) + ' (PH)' : '—';
@@ -132,7 +135,7 @@
         schools = directorySchools;
         element('lscpYear').textContent = data.school_year || '—';
         options(district, [...new Set(schools.map((school) => school.district))].map((name) => [name, name]), 'Select district', user.district);
-        schoolId.value = assigned[0] && assigned[0].school_id || ''; syncSchoolOptions();
+        schoolName.value = assigned[0] && assigned[0].school_id || ''; syncSchoolOptions();
         element('lscpFields').disabled = !schools.length;
         if (!schools.length) message(data.message || 'Your assigned school could not be matched to the directory.', true);
       }

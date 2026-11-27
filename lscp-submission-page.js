@@ -21,7 +21,8 @@ module.exports = `<!doctype html>
     [hidden] { display:none!important; }
     .lscp-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px; }
     .lscp-grid label { display:grid;gap:8px;font-weight:700;font-size:.9rem;min-width:0; }
-    .lscp-grid select { width:100%;min-width:0;padding:12px;border:1px solid #bcd3df;border-radius:10px;background:#fff;color:#13364d;font:inherit; }
+    .lscp-grid select,.lscp-grid input { width:100%;min-width:0;padding:12px;border:1px solid #bcd3df;border-radius:10px;background:#fff;color:#13364d;font:inherit; }
+    .lscp-grid input[readonly] { min-height:44px;background:#eff6f8;color:#315568;cursor:default; }
     #lscpForm fieldset { border:0;padding:0;margin:0; }
     .lscp-toolbar { display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px; }
     .lscp-button { margin-top:18px;padding:12px 18px;border:0;border-radius:10px;background:#176f94;color:white;font:700 .9rem Manrope,Arial,sans-serif;cursor:pointer; }
@@ -103,8 +104,8 @@ module.exports = `<!doctype html>
       <form id="lscpForm" novalidate>
         <fieldset id="lscpFields" disabled><div class="lscp-grid">
           <label for="lscpDistrictSelect">District<select id="lscpDistrictSelect" required><option value="">Select district</option></select></label>
-          <label for="lscpSchoolIdSelect">School ID<select id="lscpSchoolIdSelect" required><option value="">Select school ID</option></select></label>
           <label for="lscpSchoolNameSelect">School Name<select id="lscpSchoolNameSelect" required><option value="">Select school name</option></select></label>
+          <label for="lscpSchoolIdSelect">School ID<input id="lscpSchoolIdSelect" type="text" readonly placeholder="Filled automatically after choosing a school" aria-describedby="lscpSchoolIdHelp"><small id="lscpSchoolIdHelp">Automatically filled from the selected school.</small></label>
         </div>
         <div class="lscp-upload"><div><strong>LSCP document</strong><p id="lscpPdfHelp">PDF only · Maximum file size: 10 MB</p><span id="lscpPdfName" role="status">No PDF selected</span></div><button id="lscpChoosePdf" class="lscp-button secondary" type="button"><span aria-hidden="true">↑</span> Upload PDF</button><input id="lscpPdfInput" name="document" type="file" accept=".pdf,application/pdf" aria-label="Select LSCP PDF document" aria-describedby="lscpPdfHelp" required hidden></div>
         <button id="lscpSubmit" class="lscp-button" type="submit">Submit LSCP</button></fieldset>

@@ -2319,6 +2319,36 @@ html.has-deped-fixed-header .graph-wrap { min-height:210px !important; padding:8
 .itrack-chat-splitter:hover,.itrack-chat-splitter:focus-visible,.is-resizing>.itrack-chat-splitter{background:#b9e4e7;outline:2px solid #167798;outline-offset:-2px}
 .itrack-chat-layout.is-resizing,.itrack-chat-layout.is-resizing *{cursor:col-resize!important;user-select:none!important}
 
+/* Signed-in account lives beside the school year, not inside navigation. */
+html body .itrack-page-titlebar>strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .itrack-school-year{margin-left:0;flex-shrink:0}
+html body .itrack-header-account{position:relative;flex-shrink:0;min-width:0;color:#153950}
+html body .itrack-header-account button{font:700 .76rem/1.3 Manrope,Arial,sans-serif;cursor:pointer;min-height:36px;box-sizing:border-box}
+html body .itrack-header-account .itrack-account-trigger{display:flex!important;align-items:center;justify-content:center;gap:8px;width:auto!important;max-width:220px;padding:4px 9px 4px 4px!important;border:1px solid #c9e1e7!important;border-radius:999px!important;background:#f2f9fb!important;color:#153950!important;box-shadow:none!important;transform:none!important}
+html body .itrack-account-trigger .itrack-sidebar-avatar{flex:0 0 30px;width:30px;height:30px;margin:0;border:2px solid #e8c74a;font-size:.62rem;box-shadow:none}
+html body .itrack-account-trigger-name{min-width:0;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .itrack-header-account .itrack-account-popover{position:absolute;top:calc(100% + 10px);right:0;width:360px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;padding:18px;border:1px solid #c9dfe7;border-radius:18px;background:#fff;color:#153950;box-shadow:0 18px 50px #12304730;text-align:left}
+html body .itrack-header-account .itrack-account-popover[hidden],html body .itrack-header-account [hidden]{display:none!important}
+html body .itrack-account-popover-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+html body .itrack-header-account .itrack-account-close{width:32px!important;min-height:32px;padding:3px!important;border:0!important;border-radius:50%;background:#edf5f7!important;color:#153950!important;font-size:1.2rem;box-shadow:none!important}
+html body .itrack-account-summary{display:grid;gap:6px;margin-bottom:16px;overflow-wrap:anywhere}
+html body .itrack-account-summary .itrack-sidebar-account-name{font-size:.92rem!important;line-height:1.4;white-space:normal;max-width:none;color:#153950!important}
+html body .itrack-account-summary small,html body .itrack-account-summary span{display:block;font-size:.76rem;line-height:1.5;color:#536e7e!important;white-space:normal;text-shadow:none}
+html body .itrack-account-summary .itrack-sidebar-account-role{color:#147d73!important}
+html body .itrack-account-actions,html body .itrack-account-view-actions{display:flex;gap:8px;align-items:center}
+html body .itrack-header-account .itrack-account-actions button,html body .itrack-header-account .itrack-account-view-actions button{width:auto!important;flex:1;padding:9px 12px!important;border:1px solid #c9dfe7!important;border-radius:10px!important;background:#edf5f7!important;color:#153950!important;box-shadow:none!important;transform:none!important}
+html body .itrack-header-account .itrack-account-actions .itrack-account-save,html body .itrack-header-account .itrack-account-view-actions .itrack-account-edit{background:#167798!important;color:#fff!important;border-color:#167798!important}
+html body .itrack-header-account button:focus-visible{outline:3px solid #f1c83e!important;outline-offset:2px}
+html body .itrack-header-account button:disabled{opacity:.6;cursor:wait}
+html body .itrack-account-fields{display:grid;gap:10px;margin-bottom:14px}
+html body .itrack-account-fields label{display:grid;gap:4px;font-size:.74rem;font-weight:700;color:#315568}
+html body .itrack-account-fields input{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid #c2d9e1;border-radius:9px;background:#fff;color:#153950;font:400 .8rem/1.4 Manrope,Arial,sans-serif}
+html body .itrack-account-message{margin:10px 0 0;font-size:.76rem;line-height:1.45;overflow-wrap:anywhere}
+html body .itrack-account-message:empty{display:none}
+html body .itrack-account-message.is-error{color:#b42318}
+@media(max-width:900px){html body .itrack-account-trigger-name{display:none}html body .itrack-header-account .itrack-account-trigger{padding:3px!important;gap:3px}html body .itrack-account-trigger>span:last-child{display:none}}
+@media(max-width:560px){html body .itrack-header-account .itrack-account-popover{position:fixed;top:68px;right:8px;width:min(360px,calc(100vw - 16px))}html body .itrack-page-titlebar .itrack-school-year{padding:5px 7px;font-size:.6rem}html body .itrack-page-titlebar>.itrack-header-signout{font-size:.65rem!important;padding:5px 7px!important}html body .itrack-page-titlebar>.itrack-header-signout span{display:none}html body .itrack-page-titlebar>strong{max-width:none}}
+
 /* Dock Chat on the side, away from page footers. Hover opens the full chat. */
 html body .itrack-chat-widget{right:0;top:45%;bottom:auto}
 html body .itrack-chat-widget .itrack-chat-launcher{width:46px;min-width:46px;height:52px;padding:0;justify-content:center;border-radius:14px 0 0 14px;gap:0;animation:none}

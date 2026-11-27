@@ -304,18 +304,21 @@ function dockNavigationInHeader(menuDock) {
 
 function renderSidebarAccountProfile(user) {
 	if (!user) return;
-	const compactBar = document.querySelector('.deped-fixed-header .deped-compact-bar');
-	const menuDock = document.querySelector('.deped-fixed-header .deped-compact-menu-dock');
-	if (!compactBar || !menuDock) return;
-	let card = document.getElementById('itrack-sidebar-account');
+	const titlebar = document.getElementById('itrack-page-titlebar');
+	if (!titlebar) return;
+	const oldCard = document.getElementById('itrack-sidebar-account');
+	if (oldCard) oldCard.remove();
+	let card = document.getElementById('itrack-header-account');
 	if (!card) {
 		card = document.createElement('section');
-		card.id = 'itrack-sidebar-account';
-		card.className = 'itrack-sidebar-account';
+		card.id = 'itrack-header-account';
+		card.className = 'itrack-header-account';
 		card.setAttribute('aria-label', 'Signed-in account');
-		card.innerHTML = '<div class="itrack-sidebar-avatar"><span></span></div><strong class="itrack-sidebar-account-name"></strong><small class="itrack-sidebar-account-role"></small><span class="itrack-sidebar-account-school"></span>';
-		compactBar.insertBefore(card, menuDock);
+		card.innerHTML = '<button class="itrack-account-trigger" type="button" aria-expanded="false" aria-controls="itrack-account-popover" aria-label="View your account details"><span class="itrack-sidebar-avatar"></span><span class="itrack-account-trigger-name"></span><span aria-hidden="true">▾</span></button><div id="itrack-account-popover" class="itrack-account-popover" hidden><div class="itrack-account-popover-heading"><strong>My profile</strong><button class="itrack-account-close" type="button" aria-label="Close account details">×</button></div><div class="itrack-account-summary"><strong class="itrack-sidebar-account-name"></strong><small class="itrack-sidebar-account-role"></small><span class="itrack-sidebar-account-school"></span><span class="itrack-account-district"></span><span class="itrack-account-email"></span><span class="itrack-account-username"></span></div><form class="itrack-account-edit-form" novalidate hidden><div class="itrack-account-fields"></div><div class="itrack-account-actions"><button type="submit" class="itrack-account-save">Save changes</button><button type="button" class="itrack-account-cancel">Cancel</button></div></form><div class="itrack-account-view-actions"><button type="button" class="itrack-account-edit">✎ Edit profile</button><button type="button" class="itrack-account-done">Done</button></div><p class="itrack-account-message" role="status" aria-live="polite"></p></div>';
+		titlebar.insertBefore(card, titlebar.querySelector('.itrack-header-signout'));
+		initializeHeaderAccountPopover(card);
 	}
+	card.accountUser = user;
 	const name = [user.firstname, user.middlename, user.lastname, user.extension_name].map((value) => String(value || '').trim()).filter(Boolean).join(' ') || user.school || 'Project i-Track User';
 	const initials = [user.firstname, user.lastname].map((value) => String(value || '').trim().charAt(0)).filter(Boolean).join('').toUpperCase() || 'IT';
 	const role = String(user.role || '').trim().toLowerCase();
@@ -333,10 +336,86 @@ function renderSidebarAccountProfile(user) {
 		avatar.appendChild(image);
 	}
 	card.querySelector('.itrack-sidebar-account-name').textContent = name;
+	card.querySelector('.itrack-account-trigger-name').textContent = [user.firstname, user.lastname].filter(Boolean).join(' ') || name;
+	card.querySelector('.itrack-account-trigger').setAttribute('aria-label', `View account details for ${name}`);
 	card.querySelector('.itrack-sidebar-account-role').textContent = roleLabel;
 	const school = card.querySelector('.itrack-sidebar-account-school');
 	school.textContent = String(user.school || '').trim();
 	school.hidden = !school.textContent;
+	card.querySelector('.itrack-account-district').textContent = user.district || '';
+	card.querySelector('.itrack-account-email').textContent = user.email || '';
+	card.querySelector('.itrack-account-username').textContent = user.username ? `Username: ${user.username}` : '';
+}
+
+function initializeHeaderAccountPopover(card) {
+	const trigger = card.querySelector('.itrack-account-trigger');
+	const popover = card.querySelector('.itrack-account-popover');
+	const form = card.querySelector('.itrack-account-edit-form');
+	const summary = card.querySelector('.itrack-account-summary');
+	const actions = card.querySelector('.itrack-account-view-actions');
+	const message = card.querySelector('.itrack-account-message');
+	const save = card.querySelector('.itrack-account-save');
+	let editing = false, saving = false, closeTimer;
+	const setOpen = (open, returnFocus = false) => {
+		if (saving) return;
+		window.clearTimeout(closeTimer);
+		popover.hidden = !open;
+		trigger.setAttribute('aria-expanded', String(open));
+		if (!open) {
+			editing = false; form.hidden = true; summary.hidden = false; actions.hidden = false;
+			message.textContent = '';
+			if (returnFocus) trigger.focus();
+		}
+	};
+	trigger.addEventListener('click', () => setOpen(popover.hidden));
+	card.addEventListener('mouseenter', () => {
+		window.clearTimeout(closeTimer);
+		if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) setOpen(true);
+	});
+	card.addEventListener('mouseleave', () => {
+		if (!editing && !card.contains(document.activeElement)) closeTimer = window.setTimeout(() => setOpen(false), 240);
+	});
+	card.addEventListener('focusout', (event) => {
+		if (!editing && !card.contains(event.relatedTarget)) setOpen(false);
+	});
+	card.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape') { event.preventDefault(); setOpen(false, true); }
+	});
+	document.addEventListener('click', (event) => {
+		if (!editing && !card.contains(event.target)) setOpen(false);
+	});
+	card.querySelector('.itrack-account-close').addEventListener('click', () => setOpen(false, true));
+	card.querySelector('.itrack-account-done').addEventListener('click', () => setOpen(false, true));
+	card.querySelector('.itrack-account-cancel').addEventListener('click', () => setOpen(false, true));
+	card.querySelector('.itrack-account-edit').addEventListener('click', () => {
+		const fields = card.querySelector('.itrack-account-fields'); fields.replaceChildren();
+		[['firstname', 'First name', true], ['middlename', 'Middle name', false], ['lastname', 'Last name', true], ['email', 'Email', true], ['position', 'Position', false], ['district', 'District', true], ['school', 'School', true]].forEach(([key, text, required]) => {
+			const label = document.createElement('label'); label.textContent = text;
+			const input = document.createElement('input'); input.name = key; input.type = key === 'email' ? 'email' : 'text';
+			input.value = card.accountUser[key] || ''; input.required = required; input.maxLength = 255;
+			if (!required) input.setAttribute('data-optional', '');
+			input.autocomplete = key === 'firstname' ? 'given-name' : key === 'lastname' ? 'family-name' : key === 'email' ? 'email' : 'off';
+			label.appendChild(input); fields.appendChild(label);
+		});
+		editing = true; form.hidden = false; summary.hidden = true; actions.hidden = true; message.textContent = '';
+		fields.querySelector('input').focus();
+	});
+	form.addEventListener('submit', async (event) => {
+		event.preventDefault(); if (saving) return;
+		const payload = {};
+		for (const input of form.querySelectorAll('input')) { input.value = input.value.trim(); payload[input.name] = input.value; }
+		if (!form.reportValidity()) return;
+		saving = true; save.disabled = true; save.textContent = 'Saving…'; message.textContent = ''; message.classList.remove('is-error');
+		try {
+			const response = await fetch('/api/account/profile', { method:'PUT', credentials:'include', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(payload) });
+			const data = await response.json().catch(() => null);
+			if (!response.ok || !data || !data.user) throw new Error(data && data.message || 'Unable to save your profile. Please try again.');
+			window.dispatchEvent(new CustomEvent('itrack:user-updated', { detail:data.user }));
+			saving = false; setOpen(false, true);
+		} catch (error) {
+			message.textContent = error.message || 'Unable to save your profile. Please try again.'; message.classList.add('is-error');
+		} finally { saving = false; save.disabled = false; save.textContent = 'Save changes'; }
+	});
 }
 
 window.addEventListener('itrack:user-updated', (event) => {
