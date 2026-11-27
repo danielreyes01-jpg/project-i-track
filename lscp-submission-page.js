@@ -4,7 +4,7 @@ module.exports = `<!doctype html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LSCP Submission | Project I-TRACK</title>
+  <title>Learning and Service Continuity Plan Submission | Project I-TRACK</title>
   <link rel="stylesheet" href="/theme.css">
   <style>
     * { box-sizing:border-box; }
@@ -83,7 +83,7 @@ module.exports = `<!doctype html>
   <main class="lscp-main">
     <section class="lscp-hero" aria-labelledby="lscp-title">
       <div><span class="lscp-eyebrow">Project I-TRACK · School submission portal</span>
-      <h1 id="lscp-title">LSCP Submission</h1>
+      <h1 id="lscp-title">Learning and Service Continuity Plan Submission</h1>
       <p id="lscpSubtitle">Submit your school’s LSCP PDF and keep your submission in one place.</p>
       <div class="lscp-account"><span>School: <span id="lscpSchool">Loading…</span></span><span>District: <span id="lscpDistrict">Loading…</span></span></div></div>
       <span class="lscp-hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6m-3 3 3-3 3 3"/></svg></span>
