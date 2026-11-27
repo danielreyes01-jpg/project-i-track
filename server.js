@@ -4656,6 +4656,20 @@ app.get("/api/admin/database/backup", requireAdmin, async (req, res) => {
   }
 });
 
+app.get("/lscp-submission.html", async (req, res) => {
+  try {
+    const account = await hasActiveAccountSession(req);
+    res.setHeader("Cache-Control", "private, no-store");
+    if (!account) return res.redirect("/index.html");
+    if (String(account.role || "").trim().toLowerCase() !== "principal") {
+      return res.status(403).type("text").send("LSCP Submission is available only to school principal accounts.");
+    }
+    return res.type("html").send(require("./lscp-submission-page"));
+  } catch (error) {
+    return res.status(500).type("text").send("Unable to verify LSCP Submission access. Please try again.");
+  }
+});
+
 app.use(express.static(__dirname, {
   maxAge: "1h",
   setHeaders(res, filePath) {

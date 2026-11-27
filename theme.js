@@ -365,7 +365,7 @@ function initializeStudentScrollTop() {
 function simplifyNavigation(navMenu) {
 	const currentPage = String(window.location.pathname || '').split('/').pop().toLowerCase() || 'dashboard.html';
 	const iconByLabel = [
-		[/student profile/i, '🪪'], [/student dashboard/i, '🎓'], [/learner/i, '📝'], [/reports?/i, '📈'], [/dashboard/i, '📊'], [/account/i, '👤'], [/(adm|flp) request/i, '📄'],
+		[/student profile/i, '🪪'], [/student dashboard/i, '🎓'], [/lscp submission/i, '📤'], [/learner/i, '📝'], [/reports?/i, '📈'], [/dashboard/i, '📊'], [/account/i, '👤'], [/(adm|flp) request/i, '📄'],
 		[/learning resource|module|activity sheet/i, '📚'], [/approval/i, '✅'], [/user/i, '👥'], [/create/i, '➕'], [/login/i, '🔐'], [/sign out/i, '↪']
 	];
 	let navItems = Array.from(navMenu.querySelectorAll('.nav-item'));
@@ -431,6 +431,7 @@ function simplifyNavigation(navMenu) {
 			const user = payload && payload.user;
 			renderSidebarAccountProfile(user);
 			const role = String((user && user.role) || '').trim().toLowerCase();
+			if (role !== 'principal') Array.from(navMenu.querySelectorAll('.nav-item')).filter((item) => String(item.getAttribute('onclick') || item.getAttribute('href') || '').includes('lscp-submission.html')).forEach((item) => item.remove());
 			if (role === 'student' && !navMenu.dataset.studentNavigationLoaded) {
 				navMenu.dataset.studentNavigationLoaded = 'true';
 				const studentItems = [
@@ -496,7 +497,7 @@ function simplifyNavigation(navMenu) {
 				navMenu.dataset.leadershipNavigationLoaded = 'true';
 				const leadershipItems = role === 'supervisor'
 					? [['Learner Records', 'learner.html'], ['Student Dashboard', 'admin-students.html'], ['District Dashboard', 'dashboard.html'], ['District Reports', 'reports.html'], ['My Account', 'account.html']]
-					: [['FLP Request Form', 'adm-request.html'], ['Learner Record', 'learner.html'], ['Student Dashboard', 'admin-students.html'], ['School Reports', 'reports.html'], ['My Account', 'account.html']];
+					: [['FLP Request Form', 'adm-request.html'], ['Learner Record', 'learner.html'], ['Student Dashboard', 'admin-students.html'], ['LSCP Submission', 'lscp-submission.html'], ['School Reports', 'reports.html'], ['My Account', 'account.html']];
 				const allowedTargets = new Set(leadershipItems.map(([, target]) => target.toLowerCase()));
 				Array.from(navMenu.querySelectorAll('.nav-item')).forEach((item) => {
 					const action = String(item.getAttribute('onclick') || item.getAttribute('href') || '').toLowerCase();
