@@ -5,6 +5,7 @@
   const submit = element('lscpSubmit'), refresh = element('lscpRefresh');
   const pdfInput = element('lscpPdfInput');
   let schools = [], directorySchools = [], submissions = [], role = '', saving = false, pdfFile = null;
+  let currentPage = 1, pageSize = 10;
   let serverOffset = 0, previewEntry = null, revisedPdf = null, replacing = false, editTimer = null, previewTrigger = null;
   const pdfDialog = element('lscpPdfDialog'), editInput = element('lscpEditInput');
   function editable(entry) { return role === 'principal' && entry.can_edit === true && Date.now() + serverOffset < Date.parse(entry.edit_deadline); }
@@ -112,7 +113,7 @@
     const schoolMap = new Map(visible.map((row) => [row.school_id, row.school_id + ' — ' + row.school_name]));
     options(schoolFilter, [...schoolMap.entries()].sort((a, b) => a[1].localeCompare(b[1])), 'All schools', selectedSchool);
   }
-  function clearFilters() { districtFilter.value = ''; schoolFilter.value = ''; populateFilters(); render(); }
+  function clearFilters() { currentPage=1; districtFilter.value = ''; schoolFilter.value = ''; populateFilters(); render(); }
   function reportUrl(districtValue, schoolValue) { return '/api/lscp/report?district='+encodeURIComponent(districtValue || '')+'&school_id='+encodeURIComponent(schoolValue || ''); }
   function printDistrictReport(name, rows) {
     const popup=window.open('', '_blank');
@@ -131,6 +132,12 @@
   element('lscpClearFilters').addEventListener('click', clearFilters);
   function render() {
     const rows = submissions.filter((row) => role !== 'admin' || ((!districtFilter.value || row.district === districtFilter.value) && (!schoolFilter.value || row.school_id === schoolFilter.value)));
+    const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));currentPage=Math.max(1,Math.min(currentPage,totalPages));
+    const pageRows=role==='admin'?rows.slice((currentPage-1)*pageSize,currentPage*pageSize):rows;
+    const visibleIds=new Set(pageRows.map(row=>row.id)),visibleDistricts=new Set(pageRows.map(row=>row.district));
+    element('lscpPagination').hidden=role!=='admin'||rows.length<=10;
+    element('lscpPrevPage').disabled=currentPage<=1;element('lscpNextPage').disabled=currentPage>=totalPages;
+    element('lscpPageInfo').textContent=rows.length?'Showing '+((currentPage-1)*pageSize+1)+'–'+Math.min(currentPage*pageSize,rows.length)+' of '+rows.length+' submissions · Page '+currentPage+' of '+totalPages:'No submissions';
     const groups = new Map();
     rows.forEach((row) => {
       if (!groups.has(row.district)) groups.set(row.district, new Map());
@@ -140,15 +147,15 @@
     });
     const records = element('lscpRecords'); records.replaceChildren();
     element('lscpReport').href=reportUrl(role==='admin'?districtFilter.value:'',role==='admin'?schoolFilter.value:'');
-    let schoolCount = 0;
+    const schoolCount = new Set(rows.map(row=>row.district+'|'+row.school_id+'|'+row.school_name)).size;
     groups.forEach((schoolGroups, name) => {
+      if(!visibleDistricts.has(name))return;
       const section = node('section', null, 'lscp-district');
       const districtHead=node('div',null,'lscp-district-head'),heading = node('h3', name); heading.appendChild(node('span', schoolGroups.size + (schoolGroups.size === 1 ? ' school' : ' schools'), 'lscp-pill'));
       const tools=node('div',null,'lscp-row-actions'),download=node('a','↓ Download report','lscp-button secondary');download.href=reportUrl(name,role==='admin'?schoolFilter.value:'');download.dataset.noLoader='true';
       const print=node('button','Print report','lscp-button secondary');print.type='button';print.addEventListener('click',()=>printDistrictReport(name,[...schoolGroups.values()].flat()));tools.append(download,print);districtHead.append(heading,tools);section.appendChild(districtHead);
       schoolGroups.forEach((entries) => {
-        schoolCount += 1;
-        entries.forEach((entry) => {
+        entries.filter(entry=>visibleIds.has(entry.id)).forEach((entry) => {
           if (role === 'principal') {
             const card=node('section',null,'lscp-school'),header=node('div',null,'lscp-school-head');
             header.append(node('h4',entry.school_name),node('span','School ID '+entry.school_id,'lscp-pill'));card.appendChild(header);
@@ -204,8 +211,11 @@
     catch (error) { message(error.message, true); element('lscpCount').textContent = 'Unable to load submissions.'; }
     finally { refresh.disabled = false; }
   }
-  districtFilter.addEventListener('change', () => { schoolFilter.value = ''; populateFilters(); render(); });
-  schoolFilter.addEventListener('change', render);
+  districtFilter.addEventListener('change', () => { currentPage=1; schoolFilter.value = ''; populateFilters(); render(); });
+  schoolFilter.addEventListener('change', () => { currentPage=1; render(); });
+  element('lscpPrevPage').addEventListener('click',()=>{if(currentPage>1){currentPage--;render();}});
+  element('lscpNextPage').addEventListener('click',()=>{currentPage++;render();});
+  element('lscpPageSize').addEventListener('change',()=>{const size=Number(element('lscpPageSize').value);pageSize=[10,25,50].includes(size)?size:10;currentPage=1;render();});
   refresh.addEventListener('click', loadSubmissions);
   element('lscpForm').addEventListener('submit', async (event) => {
     event.preventDefault(); if (saving) return;

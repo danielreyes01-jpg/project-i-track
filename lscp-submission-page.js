@@ -117,6 +117,15 @@ module.exports = `<!doctype html>
     .lscp-district-head { display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #cddfe7; }
     .lscp-district-head h3 { border:0;padding:0;margin:0;gap:12px; }
     .lscp-row-actions,.lscp-directory-actions { display:flex;align-items:center;flex-wrap:wrap;gap:8px; }
+    .lscp-directory-filters { margin:16px 0;padding:16px;border:1px solid #d6e5eb;border-radius:12px;background:#f5f9fb; }
+    .lscp-directory-filters .lscp-filter-grid { grid-template-columns:1fr 1fr auto;align-items:end; }
+    .lscp-directory-filters .lscp-button { margin:0; }
+    .lscp-pagination { display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid #d7e5eb; }
+    .lscp-pagination[hidden] { display:none!important; }
+    .lscp-page-controls { display:flex;gap:10px;align-items:center;flex-wrap:wrap; }
+    .lscp-page-controls select { width:auto;min-width:70px;padding:8px;border:1px solid #c5dce5;border-radius:8px;background:#fff;font:inherit; }
+    .lscp-pagination p,.lscp-pagination label { font-size:.78rem;color:#536e7e; }
+    @media(max-width:720px) { .lscp-directory-filters .lscp-filter-grid { grid-template-columns:1fr; } }
     .lscp-school-line { display:grid;grid-template-columns:minmax(130px,1.1fr) minmax(120px,.9fr) minmax(170px,1.3fr) minmax(200px,1.4fr);gap:18px;align-items:start;padding:18px 0;border-bottom:1px solid #d8e6eb; }
     .lscp-school-line:last-child { border-bottom:0;padding-bottom:0; }
     .lscp-school-line>div { min-width:0;overflow-wrap:anywhere; }
@@ -165,18 +174,18 @@ module.exports = `<!doctype html>
       </form>
       <a class="lscp-back" href="/admin-students.html">← Back to Student Dashboard</a>
     </section>
-    <section id="lscpAdminSection" class="lscp-workspace" aria-labelledby="lscp-admin-title" hidden>
-      <div class="lscp-toolbar"><h2 id="lscp-admin-title">Find a submission</h2><button id="lscpClearFilters" class="lscp-button secondary" type="button">Clear filters</button></div>
-      <p class="lscp-section-note">Choose a district or school to narrow the list. Leave both at “All” to view every submission.</p>
-      <div class="lscp-grid lscp-filter-grid">
-        <label for="lscpFilterDistrict">District<select id="lscpFilterDistrict" data-optional><option value="">All districts</option></select></label>
-        <label for="lscpFilterSchool">School<select id="lscpFilterSchool" data-optional><option value="">All schools</option></select></label>
-      </div>
-    </section>
     <section class="lscp-workspace" aria-labelledby="lscp-records-title">
       <div class="lscp-toolbar"><h2 id="lscp-records-title">Submission directory</h2><div class="lscp-directory-actions"><a id="lscpReport" class="lscp-button" href="/api/lscp/report" data-no-loader="true">↓ Submission Report (Excel)</a><button id="lscpRefresh" class="lscp-button secondary" type="button"><span aria-hidden="true">↻</span> Refresh</button></div></div>
+      <div id="lscpAdminSection" class="lscp-directory-filters" aria-label="Filter submission directory" hidden>
+        <div class="lscp-grid lscp-filter-grid">
+          <label for="lscpFilterDistrict">District<select id="lscpFilterDistrict" data-optional><option value="">All districts</option></select></label>
+          <label for="lscpFilterSchool">School<select id="lscpFilterSchool" data-optional><option value="">All schools</option></select></label>
+          <button id="lscpClearFilters" class="lscp-button secondary" type="button">Clear filters</button>
+        </div>
+      </div>
       <p id="lscpCount" role="status">Loading submissions…</p>
       <div id="lscpRecords"></div>
+      <nav id="lscpPagination" class="lscp-pagination" aria-label="Submission pages" hidden><p id="lscpPageInfo" role="status"></p><div class="lscp-page-controls"><label for="lscpPageSize">Rows per page <select id="lscpPageSize" data-optional><option value="10">10</option><option value="25">25</option><option value="50">50</option></select></label><button id="lscpPrevPage" class="lscp-button secondary" type="button">← Previous</button><button id="lscpNextPage" class="lscp-button secondary" type="button">Next →</button></div></nav>
     </section>
   </main>
   <dialog id="lscpPdfDialog" class="lscp-pdf-dialog" aria-labelledby="lscpPdfTitle">
