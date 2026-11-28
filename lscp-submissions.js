@@ -1,5 +1,12 @@
 const crypto = require('crypto');
 
+const LSCP_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+function getLscpEditState(row, account, now = Date.now()) {
+  const start = Date.parse(row.created_at);
+  const deadline = Number.isFinite(start) ? start + LSCP_EDIT_WINDOW_MS : 0;
+  return { edit_deadline: deadline ? new Date(deadline).toISOString() : null, can_edit: String(account.role).toLowerCase() === 'principal' && row.principal_user_id === account.id && !!row.document_size && now >= start && now < deadline };
+}
+
 function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistrictSchoolReference, getActiveSchoolYear, multer, PDFDocument }) {
   const uploadPdf = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 }, fileFilter: (req, file, done) => {
     if (!/\.pdf$/i.test(file.originalname || '') || file.mimetype !== 'application/pdf') return done(new Error('Only PDF files are accepted.'));
@@ -35,6 +42,31 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
     if (String(req.lscpAccount.role).toLowerCase() !== 'principal') return res.status(403).json({ message: 'Only principals can submit an LSCP school entry.' });
     next();
   }
+  function receivePdf(req, res, next) {
+    uploadPdf(req, res, (error) => {
+      if (error) return res.status(400).json({ message: error.code === 'LIMIT_FILE_SIZE' ? 'The PDF must be 10 MB or smaller.' : error.message || 'Unable to upload the PDF.' });
+      next();
+    });
+  }
+  app.put('/api/lscp/submissions/:id/document', access, principalOnly, receivePdf, async (req, res) => {
+    try {
+      const file = req.file;
+      if (!file || !file.buffer || file.buffer.subarray(0, 5).toString() !== '%PDF-') return res.status(400).json({ message: 'Please upload a valid PDF document.' });
+      try { const pdf = await PDFDocument.load(file.buffer); if (!pdf.getPageCount()) throw new Error('Empty PDF'); }
+      catch (_) { return res.status(400).json({ message: 'This PDF is damaged, empty, or password-protected. Upload a readable PDF document.' }); }
+      const result = await db.transaction(async (trx) => {
+        const row = await trx('lscp_submissions').where({ id: String(req.params.id || ''), principal_user_id: req.lscpAccount.id }).forUpdate().first();
+        if (!row || !row.document_size) return { status:404, message:'No editable PDF submission was found.' };
+        if (!getLscpEditState(row, req.lscpAccount).can_edit) return { status:403, message:'Editing is locked. The 24-hour editing period has ended.' };
+        // Original creation time is never changed: replacing a PDF cannot restart the clock.
+        let query = trx('lscp_submissions').where({ id:row.id, principal_user_id:req.lscpAccount.id });
+        query = row.document_uploaded_at ? query.where({ document_uploaded_at:row.document_uploaded_at }) : query.whereNull('document_uploaded_at');
+        const changed = await query.update({ document_name:String(file.originalname || 'LSCP.pdf').split(/[\\/]/).pop().slice(0,255), document_mime_type:'application/pdf', document_size:file.size, document_data:file.buffer, document_uploaded_at:new Date().toISOString() });
+        return changed ? { status:200, message:'Revised LSCP PDF saved. The original 24-hour deadline is unchanged.' } : { status:409, message:'The document changed while you were editing. Refresh and try again.' };
+      });
+      return res.status(result.status).json({ message:result.message });
+    } catch (_) { return res.status(500).json({ message:'Unable to update the LSCP PDF. Your saved document has not been replaced.' }); }
+  });
   app.post('/api/lscp/submissions', access, principalOnly, (req, res, next) => {
     uploadPdf(req, res, (error) => {
       if (error) return res.status(400).json({ message: error.code === 'LIMIT_FILE_SIZE' ? 'The PDF must be 10 MB or smaller.' : error.message || 'Unable to upload the PDF.' });
@@ -75,8 +107,9 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
       const district = String((req.query || {}).district || '').trim(), schoolId = String((req.query || {}).school_id || '').trim();
       if (district) query = query.where({ district });
       if (schoolId) query = query.where({ school_id: schoolId });
-      const submissions = await query.select('id', 'district', 'school_id', 'school_name', 'school_year', 'submitter_name', 'created_at', 'document_name', 'document_size', 'document_uploaded_at').orderBy('district', 'asc').orderBy('school_name', 'asc').orderBy('created_at', 'desc');
-      return res.json({ submissions });
+      const submissions = await query.select('id', 'principal_user_id', 'district', 'school_id', 'school_name', 'school_year', 'submitter_name', 'created_at', 'document_name', 'document_size', 'document_uploaded_at').orderBy('district', 'asc').orderBy('school_name', 'asc').orderBy('created_at', 'desc');
+      const now = Date.now();
+      return res.json({ server_time:new Date(now).toISOString(), submissions:submissions.map((row) => { const { principal_user_id, ...fields } = row; return { ...fields, ...getLscpEditState(row, req.lscpAccount, now) }; }) });
     } catch (_) { return res.status(500).json({ message: 'Unable to load LSCP school entries.' }); }
   });
   app.get('/api/lscp/submissions/:id/document', access, async (req, res) => {
@@ -87,8 +120,11 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
       if (!row || !row.document_data) return res.status(404).json({ message: 'No PDF is available for this submission.' });
       const name = String(row.document_name || 'LSCP.pdf').replace(/[^a-zA-Z0-9._ -]/g, '_');
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      return res.type('application/pdf').attachment(name).send(Buffer.from(row.document_data));
+      res.type('application/pdf');
+      if (req.query.inline === '1') res.setHeader('Content-Disposition', 'inline; filename="' + name + '"');
+      else res.attachment(name);
+      return res.send(Buffer.from(row.document_data));
     } catch (_) { return res.status(500).json({ message: 'Unable to download the LSCP PDF.' }); }
   });
 }
-module.exports = { registerLscpSubmissions };
+module.exports = { registerLscpSubmissions, getLscpEditState };

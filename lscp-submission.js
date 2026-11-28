@@ -5,6 +5,56 @@
   const submit = element('lscpSubmit'), refresh = element('lscpRefresh');
   const pdfInput = element('lscpPdfInput');
   let schools = [], directorySchools = [], submissions = [], role = '', saving = false, pdfFile = null;
+  let serverOffset = 0, previewEntry = null, revisedPdf = null, replacing = false, editTimer = null, previewTrigger = null;
+  const pdfDialog = element('lscpPdfDialog'), editInput = element('lscpEditInput');
+  function editable(entry) { return role === 'principal' && entry.can_edit === true && Date.now() + serverOffset < Date.parse(entry.edit_deadline); }
+  function updateEditControls() {
+    if (!previewEntry) return;
+    const canEdit = editable(previewEntry);
+    element('lscpEditChoose').hidden = !canEdit; element('lscpEditSave').hidden = !canEdit;
+    element('lscpEditFileName').hidden = !canEdit; element('lscpEditInstructions').hidden = !canEdit;
+    element('lscpEditChoose').disabled = replacing; element('lscpEditSave').disabled = replacing || !revisedPdf || !canEdit;
+    element('lscpEditDeadline').textContent = canEdit ? 'Editing available until ' + time(previewEntry.edit_deadline) + '. Replacing the file will not extend this deadline.' : role === 'admin' ? 'Administrator preview · Only the submitting principal can replace a PDF during its first 24 hours.' : 'Editing locked · The 24-hour period from the original submission has ended. You can still view and download your PDF.';
+  }
+  function closePreview() {
+    if (replacing) return;
+    pdfDialog.close(); element('lscpPdfFrame').src = 'about:blank';
+    window.clearInterval(editTimer); editTimer = null; previewEntry = null; revisedPdf = null; editInput.value = '';
+    if (previewTrigger) previewTrigger.focus();
+  }
+  function openPreview(entry, trigger) {
+    if (pdfDialog.open) return;
+    previewEntry = entry; previewTrigger = trigger; revisedPdf = null; editInput.value = '';
+    element('lscpEditFileName').textContent = 'No revised PDF selected'; element('lscpEditMessage').textContent = '';
+    element('lscpPdfSchool').textContent = entry.school_name + ' · ' + entry.district;
+    const url = '/api/lscp/submissions/' + encodeURIComponent(entry.id) + '/document';
+    element('lscpPdfFrame').src = url + '?inline=1&v=' + encodeURIComponent(entry.document_uploaded_at || entry.created_at) + '#view=FitH';
+    element('lscpPreviewDownload').href = url; element('lscpPreviewDownload').download = entry.document_name;
+    element('lscpPreviewOpen').href = url + '?inline=1';
+    updateEditControls(); pdfDialog.showModal(); editTimer = window.setInterval(updateEditControls, 1000);
+  }
+  element('lscpPdfClose').addEventListener('click', closePreview);
+  pdfDialog.addEventListener('cancel', (event) => { event.preventDefault(); closePreview(); });
+  element('lscpEditChoose').addEventListener('click', () => { updateEditControls(); if (previewEntry && editable(previewEntry) && !replacing) editInput.click(); });
+  editInput.addEventListener('change', () => {
+    const file = editInput.files && editInput.files[0]; revisedPdf = null;
+    element('lscpEditMessage').textContent = ''; element('lscpEditMessage').classList.toggle('is-error', false);
+    if (file && (!/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf') || file.size > 10 * 1024 * 1024)) {
+      editInput.value = ''; element('lscpEditMessage').textContent = 'Choose a PDF file that is 10 MB or smaller.'; element('lscpEditMessage').classList.toggle('is-error', true);
+    } else revisedPdf = file || null;
+    element('lscpEditFileName').textContent = revisedPdf ? revisedPdf.name : 'No revised PDF selected'; updateEditControls();
+  });
+  element('lscpEditSave').addEventListener('click', async () => {
+    if (replacing || !previewEntry || !revisedPdf) return;
+    if (!editable(previewEntry)) { updateEditControls(); return; }
+    replacing = true; updateEditControls(); element('lscpEditMessage').textContent = 'Saving revised PDF…'; element('lscpEditMessage').classList.toggle('is-error', false);
+    try {
+      const body = new FormData(); body.append('document', revisedPdf);
+      const result = await request('/api/lscp/submissions/' + encodeURIComponent(previewEntry.id) + '/document', { method:'PUT', body });
+      replacing = false; closePreview(); message(result.message); await loadSubmissions();
+    } catch (error) { element('lscpEditMessage').textContent = error.message; element('lscpEditMessage').classList.toggle('is-error', true); }
+    finally { replacing = false; updateEditControls(); }
+  });
   element('lscpChoosePdf').addEventListener('click', () => pdfInput.click());
   pdfInput.addEventListener('change', () => {
     const file = pdfInput.files && pdfInput.files[0];
@@ -77,12 +127,17 @@
         const schoolHead = node('div', null, 'lscp-school-head'); schoolHead.append(node('h4', entries[0].school_name), node('span', 'School ID ' + entries[0].school_id, 'lscp-pill')); school.appendChild(schoolHead);
         entries.forEach((entry) => {
           const details = node('div', null, 'lscp-entry');
-          [['Submitted by', entry.submitter_name || 'Principal'], ['School year', entry.school_year], ['Submitted', time(entry.document_uploaded_at || entry.created_at)]].forEach(([label, value]) => { const field = node('div'); field.append(node('small', label), node('span', value)); details.appendChild(field); });
+          [['Submitted by', entry.submitter_name || 'Principal'], ['School year', entry.school_year], ['Submitted', time(entry.created_at)]].forEach(([label, value]) => { const field = node('div'); field.append(node('small', label), node('span', value)); details.appendChild(field); });
           school.appendChild(details);
           const fileRow = node('div', null, 'lscp-file-row');
           if (entry.document_name && entry.document_size) {
             const link = node('a', '↓ Download PDF', 'lscp-button secondary'); link.href = '/api/lscp/submissions/' + encodeURIComponent(entry.id) + '/document'; link.download = entry.document_name; link.dataset.noLoader = 'true';
             fileRow.append(node('span', entry.document_name), link);
+            const preview = node('button', editable(entry) ? '✎ Edit / View PDF' : 'View PDF', 'lscp-button secondary'); preview.type = 'button';
+            preview.addEventListener('click', () => openPreview(entry, preview));
+            preview.addEventListener('mouseenter', () => { if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) openPreview(entry, preview); });
+            fileRow.appendChild(preview);
+            school.appendChild(node('span', role === 'admin' ? 'Last file update: ' + time(entry.document_uploaded_at) : editable(entry) ? 'Editable until ' + time(entry.edit_deadline) : 'Editing locked after 24 hours', 'lscp-edit-notice'));
           } else fileRow.appendChild(node('span', 'PDF not attached to this earlier school entry.', 'lscp-pill'));
           school.appendChild(fileRow);
         }); section.appendChild(school);
@@ -99,7 +154,7 @@
   }
   async function loadSubmissions() {
     refresh.disabled = true;
-    try { const data = await request('/api/lscp/submissions'); submissions = Array.isArray(data.submissions) ? data.submissions : []; if (role === 'admin') populateFilters(); render(); }
+    try { const data = await request('/api/lscp/submissions'); if (data.server_time && Number.isFinite(Date.parse(data.server_time))) serverOffset = Date.parse(data.server_time) - Date.now(); submissions = Array.isArray(data.submissions) ? data.submissions : []; if (role === 'admin') populateFilters(); render(); }
     catch (error) { message(error.message, true); element('lscpCount').textContent = 'Unable to load submissions.'; }
     finally { refresh.disabled = false; }
   }

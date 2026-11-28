@@ -449,12 +449,29 @@ function createLscpMenuIcon() {
 	return icon;
 }
 
+function createModernNavigationIcon(label) {
+	const paths = [
+		[/student profile/i, '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="10" r="2"/><path d="M5 16c0-3 6-3 6 0m3-6h4m-4 4h4"/>'],
+		[/student dashboard/i, '<path d="m2 9 10-5 10 5-10 5-10-5Zm4 2v6c4 3 8 3 12 0v-6m4-2v7"/>'],
+		[/learner/i, '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 14h6m-6 3h4"/><circle cx="12" cy="9" r="2"/>'],
+		[/learning resource|module|activity sheet/i, '<path d="M12 5c-4-3-8-2-10-1v15c4-2 7-1 10 1m0-15c4-3 8-2 10-1v15c-4-2-7-1-10 1V5Z"/>'],
+		[/reports?/i, '<path d="M4 3v18h17M8 16v-4m5 4V8m5 8V5"/>'],
+		[/dashboard/i, '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="11" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="18" width="7" height="3" rx="1"/>'],
+		[/(adm|flp) request/i, '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Zm0 0v6h6M8 13h8m-8 4h5"/>'],
+		[/approval/i, '<path d="m8 12 3 3 5-6M12 2l8 4v6c0 5-8 10-8 10S4 17 4 12V6l8-4Z"/>'],
+		[/database/i, '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 4 16 4 16 0V5M4 12v7c0 4 16 4 16 0v-7"/>'],
+		[/user|management/i, '<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m2-17a3 3 0 0 1 0 6m1 5a5 5 0 0 1 3 5"/>'],
+		[/account/i, '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>'],
+		[/create/i, '<circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/>'],
+		[/login|sign out/i, '<path d="M9 3H4v18h5m5-14 5 5-5 5m-6-5h11"/>']
+	];
+	const icon = document.createElement('span'); icon.className = 'nav-item-icon'; icon.setAttribute('aria-hidden', 'true');
+	icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + (paths.find(([pattern]) => pattern.test(label)) || [null, '<circle cx="12" cy="12" r="8"/><path d="M8 12h8m-4-4v8"/>'])[1] + '</svg>';
+	return icon;
+}
+
 function simplifyNavigation(navMenu) {
 	const currentPage = String(window.location.pathname || '').split('/').pop().toLowerCase() || 'dashboard.html';
-	const iconByLabel = [
-		[/student profile/i, '🪪'], [/student dashboard/i, '🎓'], [/lscp submission/i, '📤'], [/learner/i, '📝'], [/reports?/i, '📈'], [/dashboard/i, '📊'], [/account/i, '👤'], [/(adm|flp) request/i, '📄'],
-		[/learning resource|module|activity sheet/i, '📚'], [/approval/i, '✅'], [/user/i, '👥'], [/create/i, '➕'], [/login/i, '🔐'], [/sign out/i, '↪']
-	];
 	let navItems = Array.from(navMenu.querySelectorAll('.nav-item'));
 	navItems.forEach((item) => {
 		const label = String(item.textContent || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
@@ -649,10 +666,8 @@ function simplifyNavigation(navMenu) {
 		let cleanLabel = String(item.textContent || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
 		if (/^(adm|flp) request( form)?$/i.test(cleanLabel)) cleanLabel = 'FLP Request Form';
 		if (cleanLabel) {
-			const icon = (iconByLabel.find(([pattern]) => pattern.test(cleanLabel)) || [null, '•'])[1];
-			const iconSpan = /lscp submission/i.test(cleanLabel) ? createLscpMenuIcon() : document.createElement('span');
+			const iconSpan = /lscp submission/i.test(cleanLabel) ? createLscpMenuIcon() : createModernNavigationIcon(cleanLabel);
 			iconSpan.className = 'nav-item-icon';
-			if (!/lscp submission/i.test(cleanLabel)) iconSpan.textContent = icon;
 			iconSpan.setAttribute('aria-hidden', 'true');
 			item.replaceChildren(iconSpan, document.createTextNode(cleanLabel));
 			item.dataset.navLabel = cleanLabel;
@@ -682,7 +697,8 @@ function simplifyNavigation(navMenu) {
 	managementToggle.className = 'nav-item itrack-management-toggle';
 	managementToggle.setAttribute('aria-expanded', 'false');
 	managementToggle.setAttribute('aria-haspopup', 'true');
-	managementToggle.innerHTML = '<span class="nav-item-icon" aria-hidden="true">⚙️</span>User Management<span class="management-caret" aria-hidden="true">▾</span>';
+	const managementCaret = document.createElement('span'); managementCaret.className = 'management-caret'; managementCaret.setAttribute('aria-hidden', 'true'); managementCaret.textContent = '▾';
+	managementToggle.replaceChildren(createModernNavigationIcon('User Management'), document.createTextNode('User Management'), managementCaret);
 
 	const managementSubmenu = document.createElement('div');
 	managementSubmenu.className = 'itrack-management-submenu';

@@ -72,6 +72,23 @@ module.exports = `<!doctype html>
     .lscp-school-head { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px; }.lscp-school-head h4 { margin:0; }
     .lscp-file-row { display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:12px;font-size:.78rem; }.lscp-file-row .lscp-button { margin:0; }
     @media(max-width:720px) { body.lscp-page main.lscp-main { width:calc(100% - 24px);margin:16px auto!important; }.lscp-hero { padding:22px; }.lscp-hero-icon { display:none; }.lscp-stats { gap:8px; }.lscp-stat { padding:14px 10px;display:block; }.lscp-stat-icon { display:none; }.lscp-stat strong { font-size:1.4rem; }.lscp-stat small { font-size:.65rem; }.lscp-filter-grid { grid-template-columns:1fr; }.lscp-workspace { padding:20px; } }
+    .lscp-pdf-dialog { width:calc(100vw - 40px);max-width:1400px;height:calc(100dvh - 50px);max-height:none;padding:0;border:1px solid #51778a;border-radius:18px;background:#0e2c3e;color:#fff;overflow:hidden;box-shadow:0 24px 80px #001b35aa; }
+    .lscp-pdf-dialog::backdrop { background:#071c2de0;backdrop-filter:blur(5px); }
+    .lscp-pdf-dialog[open] { display:flex;flex-direction:column; }
+    .lscp-pdf-dialog header { display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px;background:#12384d; }
+    .lscp-pdf-dialog h2 { margin:0;font-size:1.2rem;color:#fff; }
+    .lscp-pdf-dialog header p { margin:4px 0 0;font-size:.8rem;color:#cfdee7; }
+    .lscp-pdf-dialog iframe { flex:1;min-height:120px;width:100%;border:0;background:#253744; }
+    .lscp-pdf-tools { flex:none;padding:14px 22px;background:#102f42; }
+    .lscp-pdf-tools p { margin:0 0 10px;color:#d7e7ee;font-size:.8rem;line-height:1.5; }
+    .lscp-pdf-tools .lscp-pdf-actions { display:flex;align-items:center;flex-wrap:wrap;gap:10px; }
+    .lscp-pdf-dialog .lscp-button { color:#fff!important;background:#176f91!important;border:1px solid #558c9f!important; }
+    .lscp-pdf-dialog .lscp-button:disabled { opacity:.5;cursor:not-allowed; }
+    .lscp-pdf-dialog [hidden] { display:none!important; }
+    #lscpEditMessage { margin-top:10px;color:#a5edd5; }
+    #lscpEditMessage.is-error { color:#ffbdbd; }
+    .lscp-edit-notice { display:block;margin-top:10px;font-size:.76rem;color:#536e7e; }
+    @media(max-width:720px) { .lscp-pdf-dialog { width:calc(100vw - 12px);height:calc(100dvh - 16px);border-radius:12px; }.lscp-pdf-tools,.lscp-pdf-dialog header { padding:12px; } }
   </style>
 </head>
 <body class="lscp-page">
@@ -100,7 +117,7 @@ module.exports = `<!doctype html>
     <section id="lscpPrincipalSection" class="lscp-workspace" aria-labelledby="lscp-form-title" hidden>
       <h2 id="lscp-form-title">Submit your LSCP</h2>
       <p class="lscp-section-note">Select a district to see its schools. Confirm your assigned school details, then attach the PDF document. Submissions must match your account’s assigned school.</p>
-      <p>School year: <strong id="lscpYear">—</strong></p>
+      <p>School year: <strong id="lscpYear">—</strong> · You may replace your PDF within 24 hours of the original submission. After that, editing is locked.</p>
       <form id="lscpForm" novalidate>
         <fieldset id="lscpFields" disabled><div class="lscp-grid">
           <label for="lscpDistrictSelect">District<select id="lscpDistrictSelect" required><option value="">Select district</option></select></label>
@@ -126,6 +143,14 @@ module.exports = `<!doctype html>
       <div id="lscpRecords"></div>
     </section>
   </main>
+  <dialog id="lscpPdfDialog" class="lscp-pdf-dialog" aria-labelledby="lscpPdfTitle">
+    <header><div><h2 id="lscpPdfTitle">LSCP document</h2><p id="lscpPdfSchool"></p></div><button id="lscpPdfClose" class="lscp-button" type="button">Close</button></header>
+    <iframe id="lscpPdfFrame" title="Full LSCP PDF preview"></iframe>
+    <div class="lscp-pdf-tools"><p id="lscpEditDeadline"></p><p id="lscpEditInstructions">To change text or layout, download the PDF and edit it in your PDF editor, or edit the original document and export a new PDF. Upload the revised PDF here before the deadline.</p>
+      <div class="lscp-pdf-actions"><a id="lscpPreviewDownload" class="lscp-button" data-no-loader="true">↓ Download PDF</a><a id="lscpPreviewOpen" class="lscp-button" target="_blank" rel="noopener" data-no-loader="true">Open PDF in new tab</a><button id="lscpEditChoose" class="lscp-button" type="button">↑ Choose revised PDF</button><button id="lscpEditSave" class="lscp-button" type="button" disabled>Save revised PDF</button><span id="lscpEditFileName">No revised PDF selected</span></div>
+      <input id="lscpEditInput" type="file" accept=".pdf,application/pdf" aria-label="Choose revised LSCP PDF" data-optional hidden><p id="lscpEditMessage" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
   <script src="/lscp-submission.js"></script>
   <script src="/theme.js"></script>
 </body>
