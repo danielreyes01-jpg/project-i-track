@@ -36,6 +36,21 @@ function registerUserGuides(app,{db,hasActiveAccountSession,multer,PDFDocument})
       res.json({guides,can_upload:admin});}
     catch(_){res.status(500).json({message:'Unable to load user guides.'});}
   });
+  app.post('/api/user-guides/login-download',access,async(req,res)=>{
+    try{
+      if(!req.session || !req.session.loginToken)return res.json({guide:null,auto_download:false});
+      let automatic=false;
+      if(req.session.pendingGuideDownload){
+        const guide=await db('user_guides').select('id','title','document_name').orderBy('created_at','desc').orderBy('id','desc').first();
+        req.session.pendingGuideDownload=false;
+        req.session.guideDownloadOffer=guide?{id:guide.id,title:guide.title,document_name:guide.document_name,token:crypto.createHash('sha256').update(req.session.loginToken+'|'+guide.id+'|login-guide').digest('hex')}:null;
+        if(typeof req.session.save==='function')await new Promise((resolve,reject)=>req.session.save(error=>error?reject(error):resolve()));
+        automatic=!!guide;
+      }
+      const offer=req.session.guideDownloadOffer;
+      return res.json({auto_download:automatic,guide:offer?{id:offer.id,title:offer.title,document_name:offer.document_name,url:'/api/user-guides/'+encodeURIComponent(offer.id)+'/document?download_token='+offer.token}:null});
+    }catch(_){return res.status(500).json({message:'The user guide is available from the User Guide menu.'});}
+  });
   app.get('/api/user-guides/activity',access,async(req,res)=>{
     if(String(req.guideAccount.role).toLowerCase()!=='admin')return res.status(403).json({message:'Only administrators can view download activity.'});
     try{let query=db('user_guide_downloads');const id=String(req.query.guide_id || '').trim();if(id)query=query.where({guide_id:id});
@@ -61,6 +76,7 @@ function registerUserGuides(app,{db,hasActiveAccountSession,multer,PDFDocument})
       if(req.method==='GET' && req.query.inline!=='1'){
         const user=req.guideAccount,provided=String(req.query.download_token || ''),token=/^[a-zA-Z0-9_-]{8,64}$/.test(provided)?provided:crypto.randomUUID();
         await db('user_guide_downloads').insert({id:crypto.randomUUID(),guide_id:guide.id,guide_title:guide.title,document_name:guide.document_name,user_id:user.id,user_name:[user.firstname,user.middlename,user.lastname].filter(Boolean).join(' ') || user.username || user.email || 'User',email:user.email || '',role:String(user.role),district:user.district || '',school:user.school || '',download_token:token,created_at:new Date().toISOString()}).onConflict(['user_id','guide_id','download_token']).ignore();
+        if(req.session && req.session.guideDownloadOffer && req.session.guideDownloadOffer.id===guide.id && req.session.guideDownloadOffer.token===token)req.session.guideDownloadOffer=null;
       }
       const name=String(guide.document_name).replace(/[^a-zA-Z0-9._ -]/g,'_');res.setHeader('X-Content-Type-Options','nosniff');res.type(guide.document_mime_type || 'application/pdf');res.setHeader('Content-Disposition',(req.query.inline==='1'?'inline':'attachment')+'; filename="'+name+'"');res.send(Buffer.from(guide.document_data));
     }catch(_){res.status(500).json({message:'Unable to open this user guide.'});}

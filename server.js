@@ -1074,6 +1074,8 @@ app.post("/api/auth/login", async (req, res) => {
   req.session.userId = user.id;
   req.session.role = role;
   req.session.loginToken = loginToken;
+  req.session.pendingGuideDownload = true;
+  req.session.guideDownloadOffer = null;
   return res.json({ message: "Logged in.", user: sanitizeUser(user) });
 });
 

@@ -2395,6 +2395,13 @@ html body .itrack-account-message.is-error{color:#b42318}
 @media(max-width:900px){html body .itrack-account-trigger-name{display:none}html body .itrack-header-account .itrack-account-trigger{padding:3px!important;gap:3px}html body .itrack-account-trigger>span:last-child{display:none}}
 @media(max-width:560px){html body .itrack-header-account .itrack-account-popover{position:fixed;top:68px;right:8px;width:min(360px,calc(100vw - 16px))}html body .itrack-page-titlebar .itrack-school-year{padding:5px 7px;font-size:.6rem}html body .itrack-page-titlebar>.itrack-header-signout{font-size:.65rem!important;padding:5px 7px!important}html body .itrack-page-titlebar>.itrack-header-signout span{display:none}html body .itrack-page-titlebar>strong{max-width:none}}
 
+/* A visible fallback when a browser blocks the login-triggered guide download. */
+.itrack-login-guide-notice{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:14px 16px;border:1px solid #b9d9e7;border-radius:14px;background:#edf7fc;color:#153950;box-sizing:border-box}
+.itrack-login-guide-notice>div{flex:1;min-width:0;overflow-wrap:anywhere}.itrack-login-guide-notice strong{font-size:.9rem}.itrack-login-guide-notice p{margin:5px 0 0;font-size:.76rem;color:#536e7e;line-height:1.5}
+.itrack-login-guide-link{display:inline-flex;justify-content:center;align-items:center;flex:none;padding:10px 14px;border-radius:10px;background:var(--itrack-sidebar-surface,#14516e);color:#fff!important;text-decoration:none!important;font-size:.76rem;font-weight:750;white-space:nowrap}
+html body #itrack-login-guide-notice .itrack-login-guide-close{flex:none;width:30px!important;min-width:30px!important;min-height:30px!important;padding:3px!important;border:0!important;border-radius:50%!important;background:#dcecf3!important;color:#315568!important;box-shadow:none!important;font-size:1.2rem!important;transform:none!important}
+@media(max-width:560px){.itrack-login-guide-notice{flex-wrap:wrap;gap:10px}.itrack-login-guide-notice>div{flex-basis:calc(100% - 40px)}.itrack-login-guide-link{order:3}.itrack-login-guide-close{margin-left:auto}}
+
 /* Dock Chat on the side, away from page footers. Hover opens the full chat. */
 html body .itrack-chat-widget{right:0;top:45%;bottom:auto}
 html body .itrack-chat-widget .itrack-chat-launcher{width:46px;min-width:46px;height:52px;padding:0;justify-content:center;border-radius:14px 0 0 14px;gap:0;animation:none}

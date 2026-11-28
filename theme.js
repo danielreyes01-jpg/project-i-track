@@ -1638,6 +1638,25 @@ function initializeAdviserStudentChat() {
 	}, 1000);
 }
 
+async function initializeLoginGuideDownload() {
+	if(document.getElementById('itrack-login-guide-notice'))return;
+	try{
+		const response=await fetch('/api/user-guides/login-download',{method:'POST',credentials:'include',cache:'no-store',headers:{Accept:'application/json'}});
+		if(!response.ok)return;const data=await response.json(),guide=data && data.guide;
+		if(!guide || !/^\/api\/user-guides\/[a-zA-Z0-9_-]+\/document\?download_token=[a-f0-9]{64}$/.test(String(guide.url || '')))return;
+		const notice=document.createElement('aside');notice.id='itrack-login-guide-notice';notice.className='itrack-login-guide-notice';notice.setAttribute('aria-label','User guide download');
+		const copy=document.createElement('div'),title=document.createElement('strong'),help=document.createElement('p');title.textContent=guide.title || 'Project I-TRACK User Guide';
+		help.textContent=data.auto_download?'Your User Guide download is starting. If the browser blocks it, select Download Guide.':'Your User Guide is ready. Select Download Guide to save a copy.';
+		copy.append(title,help);const link=document.createElement('a');link.href=guide.url;link.download=guide.document_name || 'User-Guide.pdf';link.dataset.noLoader='true';link.className='itrack-login-guide-link';link.textContent='↓ Download Guide';
+		const close=document.createElement('button');close.type='button';close.className='itrack-login-guide-close';close.setAttribute('aria-label','Dismiss user guide notice');close.textContent='×';close.addEventListener('click',()=>notice.remove());notice.append(copy,link,close);
+		const parent=document.querySelector('main, .page, .shell') || document.body;parent.insertBefore(notice,parent.firstChild);
+		if(data.auto_download){
+			let requested=false;try{requested=window.localStorage.getItem('itrack-auto-guide-download')===guide.url;if(!requested)window.localStorage.setItem('itrack-auto-guide-download',guide.url);}catch(_){}
+			if(!requested)link.click();
+		}
+	}catch(_){/* A guide download must never block access to the application. */}
+}
+
 function initializeITrackInstallApp() {
 	if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
 		const registerWorker = () => navigator.serviceWorker.register('/sw.js?v=20261021e', { updateViaCache: 'none' }).then((worker) => worker.update()).catch(() => {});
@@ -1703,6 +1722,7 @@ if (document.readyState === 'loading') {
 		initializeAdmDeadlineWarnings();
 		initializeAdviserStudentChat();
 		initializeITrackInstallApp();
+		initializeLoginGuideDownload();
 		window.themeManager = new ThemeManager();
 		document.documentElement.classList.remove('itrack-dashboard-boot');
 	});
@@ -1724,6 +1744,7 @@ if (document.readyState === 'loading') {
 	initializeAdmDeadlineWarnings();
 	initializeAdviserStudentChat();
 	initializeITrackInstallApp();
+	initializeLoginGuideDownload();
 	window.themeManager = new ThemeManager();
 	document.documentElement.classList.remove('itrack-dashboard-boot');
 }
