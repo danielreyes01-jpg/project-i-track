@@ -135,7 +135,6 @@
             fileRow.append(node('span', entry.document_name), link);
             const preview = node('button', editable(entry) ? '✎ Edit / View PDF' : 'View PDF', 'lscp-button secondary'); preview.type = 'button';
             preview.addEventListener('click', () => openPreview(entry, preview));
-            preview.addEventListener('mouseenter', () => { if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) openPreview(entry, preview); });
             fileRow.appendChild(preview);
             school.appendChild(node('span', role === 'admin' ? 'Last file update: ' + time(entry.document_uploaded_at) : editable(entry) ? 'Editable until ' + time(entry.edit_deadline) : 'Editing locked after 24 hours', 'lscp-edit-notice'));
           } else fileRow.appendChild(node('span', 'PDF not attached to this earlier school entry.', 'lscp-pill'));
@@ -144,6 +143,8 @@
       }); records.appendChild(section);
     });
     element('lscpTotalSubmissions').textContent = String(rows.length); element('lscpDistrictCount').textContent = String(groups.size); element('lscpSchoolCount').textContent = String(schoolCount);
+    updateDonut('District', groups.size, 58, 'districts');
+    updateDonut('School', schoolCount, 1346, 'schools');
     element('lscpCount').textContent = rows.length + (rows.length === 1 ? ' submission' : ' submissions') + ' in this view · Dates shown in Philippine time';
     if (!rows.length) {
       const filtered = role === 'admin' && (districtFilter.value || schoolFilter.value);
@@ -151,6 +152,14 @@
       if (filtered) { const reset = node('button', 'Clear filters', 'lscp-button secondary'); reset.type = 'button'; reset.addEventListener('click', clearFilters); empty.appendChild(reset); }
       records.appendChild(empty);
     }
+  }
+  function updateDonut(prefix, count, total, label) {
+    const percentage = Math.min(100, Math.max(0, count / total * 100));
+    const ring = element('lscp' + prefix + 'Donut');
+    ring.style.setProperty('--fill-angle', (percentage * 3.6) + 'deg');
+    ring.setAttribute('aria-label', count.toLocaleString('en-PH') + ' of ' + total.toLocaleString('en-PH') + ' ' + label + ' submitted in this view (' + percentage.toFixed(1) + '%)');
+    element('lscp' + prefix + 'Percent').textContent = percentage.toFixed(1) + '%';
+    element('lscp' + prefix + 'Remaining').textContent = Math.max(0, total - count).toLocaleString('en-PH');
   }
   async function loadSubmissions() {
     refresh.disabled = true;

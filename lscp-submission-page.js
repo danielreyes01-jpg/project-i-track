@@ -75,23 +75,35 @@ module.exports = `<!doctype html>
     .lscp-school-head { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px; }.lscp-school-head h4 { margin:0; }
     .lscp-file-row { display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:12px;font-size:.78rem; }.lscp-file-row .lscp-button { margin:0; }
     @media(max-width:720px) { body.lscp-page main.lscp-main { width:calc(100% - 24px);margin:16px auto!important; }.lscp-hero { padding:22px; }.lscp-hero-icon { display:none; }.lscp-stats { gap:8px; }.lscp-stat { padding:14px 10px;display:block; }.lscp-stat-icon { display:none; }.lscp-stat strong { font-size:1.4rem; }.lscp-stat small { font-size:.65rem; }.lscp-filter-grid { grid-template-columns:1fr; }.lscp-workspace { padding:20px; } }
-    .lscp-pdf-dialog { width:calc(100vw - 40px);max-width:1400px;height:calc(100dvh - 50px);max-height:none;padding:0;border:1px solid #51778a;border-radius:18px;background:#0e2c3e;color:#fff;overflow:hidden;box-shadow:0 24px 80px #001b35aa; }
-    .lscp-pdf-dialog::backdrop { background:#071c2de0;backdrop-filter:blur(5px); }
+    .lscp-pdf-dialog { width:calc(100vw - 40px);max-width:1400px;height:calc(100dvh - 50px);max-height:none;padding:0;border:1px solid #d4e3e9;border-radius:18px;background:#fff;color:#153950;overflow:hidden;box-shadow:0 24px 80px #12304735;color-scheme:light; }
+    .lscp-pdf-dialog::backdrop { background:#58708060;backdrop-filter:blur(4px); }
     .lscp-pdf-dialog[open] { display:flex;flex-direction:column; }
-    .lscp-pdf-dialog header { display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px;background:#12384d; }
-    .lscp-pdf-dialog h2 { margin:0;font-size:1.2rem;color:#fff; }
-    .lscp-pdf-dialog header p { margin:4px 0 0;font-size:.8rem;color:#cfdee7; }
-    .lscp-pdf-dialog iframe { flex:1;min-height:120px;width:100%;border:0;background:#253744; }
-    .lscp-pdf-tools { flex:none;padding:14px 22px;background:#102f42; }
-    .lscp-pdf-tools p { margin:0 0 10px;color:#d7e7ee;font-size:.8rem;line-height:1.5; }
+    .lscp-pdf-dialog header { display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px;background:#f5fafc;border-bottom:1px solid #d8e5eb; }
+    .lscp-pdf-dialog h2 { margin:0;font-size:1.2rem;color:#153950; }
+    .lscp-pdf-dialog header p { margin:4px 0 0;font-size:.8rem;color:#536e7e; }
+    .lscp-pdf-dialog iframe { flex:1;min-height:120px;width:100%;border:0;background:#eef3f6; }
+    .lscp-pdf-tools { flex:none;padding:14px 22px;background:#fff;border-top:1px solid #d8e5eb; }
+    .lscp-pdf-tools p { margin:0 0 10px;color:#425f70;font-size:.8rem;line-height:1.5; }
     .lscp-pdf-tools .lscp-pdf-actions { display:flex;align-items:center;flex-wrap:wrap;gap:10px; }
     .lscp-pdf-dialog .lscp-button { color:#fff!important;background:#176f91!important;border:1px solid #558c9f!important; }
     .lscp-pdf-dialog .lscp-button:disabled { opacity:.5;cursor:not-allowed; }
     .lscp-pdf-dialog [hidden] { display:none!important; }
-    #lscpEditMessage { margin-top:10px;color:#a5edd5; }
-    #lscpEditMessage.is-error { color:#ffbdbd; }
+    #lscpEditMessage { margin-top:10px;color:#14754f; }
+    #lscpEditMessage.is-error { color:#b42318; }
     .lscp-edit-notice { display:block;margin-top:10px;font-size:.76rem;color:#536e7e; }
     @media(max-width:720px) { .lscp-pdf-dialog { width:calc(100vw - 12px);height:calc(100dvh - 16px);border-radius:12px; }.lscp-pdf-tools,.lscp-pdf-dialog header { padding:12px; } }
+    .lscp-stat.lscp-progress-card { display:flex;gap:18px;min-width:0; }
+    .lscp-donut { --fill-angle:0deg;--ring-color:#168c74;position:relative;display:grid;place-items:center;flex:0 0 104px;width:104px;height:104px;border-radius:50%;background:conic-gradient(var(--ring-color) var(--fill-angle),#e8eff3 0); }
+    .lscp-donut::before { content:"";position:absolute;inset:10px;border-radius:50%;background:#fff; }
+    .lscp-donut>span { position:relative;z-index:1;font-size:1.1rem;font-weight:800;color:#153950; }
+    .lscp-donut.school-donut { --ring-color:#237ea3; }
+    .lscp-progress-copy { min-width:0;flex:1; }
+    .lscp-progress-copy h2 { margin:0 0 8px;font-size:.95rem;line-height:1.35;color:#153950; }
+    .lscp-progress-copy p { margin:4px 0;font-size:.76rem;color:#536e7e;line-height:1.5; }
+    .lscp-progress-copy strong { display:inline;font-size:.95rem;margin:0;color:#153950; }
+    .lscp-progress-copy .lscp-chart-scope { font-size:.65rem;color:#6a8190; }
+    @media(max-width:1100px) { .lscp-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.lscp-stats>.lscp-stat:first-child { grid-column:1/-1; } }
+    @media(max-width:560px) { .lscp-stats { grid-template-columns:1fr; }.lscp-stat.lscp-progress-card { padding:18px; }.lscp-donut { flex-basis:96px;width:96px;height:96px; } }
   </style>
 </head>
 <body class="lscp-page">
@@ -113,8 +125,8 @@ module.exports = `<!doctype html>
     <div class="lscp-account"><span>School: <span id="lscpSchool">Loading…</span></span><span>District: <span id="lscpDistrict">Loading…</span></span></div>
     <section class="lscp-stats" aria-label="Submission overview">
       <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">▤</span><div><small>Submissions</small><strong id="lscpTotalSubmissions">0</strong></div></div>
-      <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">◇</span><div><small>Districts represented</small><strong id="lscpDistrictCount">0</strong></div></div>
-      <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">⌂</span><div><small>Schools represented</small><strong id="lscpSchoolCount">0</strong></div></div>
+      <div class="lscp-stat lscp-progress-card"><div id="lscpDistrictDonut" class="lscp-donut" role="img" aria-label="District submission progress"><span id="lscpDistrictPercent" aria-hidden="true">0.0%</span></div><div class="lscp-progress-copy"><h2>District submissions</h2><p><strong id="lscpDistrictCount">0</strong> of 58 districts submitted</p><p><span id="lscpDistrictRemaining">58</span> remaining</p><p class="lscp-chart-scope">Current view · Division target: 58</p></div></div>
+      <div class="lscp-stat lscp-progress-card"><div id="lscpSchoolDonut" class="lscp-donut school-donut" role="img" aria-label="School submission progress"><span id="lscpSchoolPercent" aria-hidden="true">0.0%</span></div><div class="lscp-progress-copy"><h2>School submissions</h2><p><strong id="lscpSchoolCount">0</strong> of 1,346 schools submitted</p><p><span id="lscpSchoolRemaining">1,346</span> remaining</p><p class="lscp-chart-scope">Current view · Division target: 1,346</p></div></div>
     </section>
     <div id="lscpStatus" class="lscp-status" role="status" aria-live="polite" hidden></div>
     <section id="lscpPrincipalSection" class="lscp-workspace" aria-labelledby="lscp-form-title" hidden>
