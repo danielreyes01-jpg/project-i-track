@@ -4,7 +4,7 @@
   const districtFilter = element('lscpFilterDistrict'), schoolFilter = element('lscpFilterSchool');
   const submit = element('lscpSubmit'), refresh = element('lscpRefresh');
   const pdfInput = element('lscpPdfInput');
-  let schools = [], directorySchools = [], submissions = [], role = '', saving = false, pdfFile = null;
+  let schools = [], directorySchools = [], submissions = [], withdrawnSubmissions = [], role = '', saving = false, pdfFile = null;
   let currentPage = 1, pageSize = 10;
   let activeSchoolYear = '', selectedSchoolYear = '';
   const schoolYearSelect=element('lscpSchoolYearSelect');
@@ -18,7 +18,7 @@
     if(!selectedSchoolYear || (oldActive && oldActive!==activeSchoolYear && selectedSchoolYear===oldActive))selectedSchoolYear=activeSchoolYear;
     const end=Number(activeSchoolYear.slice(0,4)),years=new Set();
     for(let start=2026;start<=end;start++)years.add(start+'-'+(start+1));
-    submissions.forEach(row=>{const value=String(row.school_year || ''),start=Number(value.slice(0,4));if(/^\d{4}-\d{4}$/.test(value)&&Number(value.slice(5))===start+1&&start<=end)years.add(value);});
+    [...submissions,...withdrawnSubmissions].forEach(row=>{const value=String(row.school_year || ''),start=Number(value.slice(0,4));if(/^\d{4}-\d{4}$/.test(value)&&Number(value.slice(5))===start+1&&start<=end)years.add(value);});
     years.add(activeSchoolYear);options(schoolYearSelect,[...years].sort().reverse().map(year=>[year,year]),'Select school year',selectedSchoolYear);
     selectedSchoolYear=schoolYearSelect.value || activeSchoolYear;element('lscpYear').textContent=activeSchoolYear;
   }
@@ -30,6 +30,7 @@
     if (!previewEntry) return;
     const canEdit = editable(previewEntry);
     element('lscpEditChoose').hidden = !canEdit; element('lscpEditSave').hidden = !canEdit;
+    element('lscpDeleteSubmission').hidden=!canEdit;element('lscpDeleteSubmission').disabled=replacing;
     element('lscpEditFileName').hidden = !canEdit; element('lscpEditInstructions').hidden = !canEdit;
     element('lscpEditChoose').disabled = replacing; element('lscpEditSave').disabled = replacing || !revisedPdf || !canEdit;
     element('lscpEditDeadline').textContent = canEdit ? 'Editing available until ' + time(previewEntry.edit_deadline) + '. Replacing the file will not extend this deadline.' : role === 'admin' ? 'Administrator preview · Only the submitting principal can replace a PDF during its first 24 hours.' : 'Editing locked · The 24-hour period from the original submission has ended. You can still view and download your PDF.';
@@ -58,6 +59,18 @@
     element('lscpPdfFrame').onload = printRequested ? () => { element('lscpPdfFrame').onload=null; printCurrentPdf(); } : null;
   }
   element('lscpPdfClose').addEventListener('click', closePreview);
+  async function deleteSubmission(entry,button) {
+    if(replacing)return;
+    if(!editable(entry)){message('Deletion is locked. The original 24-hour period has ended.',true);render();return;}
+    if(!window.confirm('Remove the LSCP submission for '+entry.school_name+' ('+entry.school_year+') from the active list? The PDF will be retained in the database. Re-uploading is allowed only before '+time(entry.edit_deadline)+'.'))return;
+    replacing=true;button.disabled=true;updateEditControls();
+    try {
+      const result=await request('/api/lscp/submissions/'+encodeURIComponent(entry.id),{method:'DELETE'});
+      replacing=false;if(pdfDialog.open)closePreview();message(result.message);await loadSubmissions();
+    }catch(error){message(error.message,true);if(pdfDialog.open)element('lscpEditMessage').textContent=error.message;}
+    finally{replacing=false;button.disabled=false;updateEditControls();}
+  }
+  element('lscpDeleteSubmission').addEventListener('click',()=>{if(previewEntry)deleteSubmission(previewEntry,element('lscpDeleteSubmission'));});
   pdfDialog.addEventListener('cancel', (event) => { event.preventDefault(); closePreview(); });
   element('lscpEditChoose').addEventListener('click', () => { updateEditControls(); if (previewEntry && editable(previewEntry) && !replacing) editInput.click(); });
   editInput.addEventListener('change', () => {
@@ -155,6 +168,12 @@
       element('lscpPrincipalSection').hidden=historical || !!saved;element('lscpHistoricalNotice').hidden=!historical;
       element('lscpSubmissionLimitNotice').hidden=historical || !saved;
       element('lscpSubmissionLimitNotice').textContent=saved && editable(saved)?'Your LSCP is already submitted for '+selectedSchoolYear+'. Only one submission is allowed. Use Edit / View PDF below to replace the file before '+time(saved.edit_deadline)+'. Replacing the PDF does not restart the 24-hour period.':'Your LSCP submission is locked for '+selectedSchoolYear+'. The 24-hour editing period has ended. You can still view, download and print it, but cannot edit or re-upload.';
+      const withdrawn=withdrawnSubmissions.find(row=>row.school_year===selectedSchoolYear);
+      if(!saved && withdrawn && !historical){
+        const canRestore=Date.now()+serverOffset<Date.parse(withdrawn.edit_deadline);
+        element('lscpPrincipalSection').hidden=!canRestore;element('lscpSubmissionLimitNotice').hidden=false;
+        element('lscpSubmissionLimitNotice').textContent=canRestore?'Your submission was removed from the active list. Its PDF is retained in the database. You may re-upload only before '+time(withdrawn.edit_deadline)+'. The original deadline does not restart.':'Your submission was removed from the active list and its PDF remains retained in the database. The original 24-hour period has ended; deletion, editing and re-uploading are locked for this school year.';
+      }
       element('lscpHistoricalNotice').textContent='Viewing school year '+selectedSchoolYear+'. New submissions are accepted for the current school year '+activeSchoolYear+'.';
     }
     const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));currentPage=Math.max(1,Math.min(currentPage,totalPages));
@@ -191,6 +210,7 @@
               const link=node('a','↓ Download PDF','lscp-button secondary');link.href='/api/lscp/submissions/'+encodeURIComponent(entry.id)+'/document';link.download=entry.document_name;link.dataset.noLoader='true';
               const view=node('button',editable(entry)?'✎ Edit / View PDF':'View PDF','lscp-button secondary');view.type='button';view.addEventListener('click',()=>openPreview(entry,view));
               const print=node('button','Print PDF','lscp-button secondary');print.type='button';print.addEventListener('click',()=>openPreview(entry,print,true));actions.append(node('span',entry.document_name),link,view,print);
+              if(editable(entry)){const remove=node('button','Delete','lscp-button lscp-delete');remove.type='button';remove.addEventListener('click',()=>deleteSubmission(entry,remove));actions.appendChild(remove);}
             }else actions.appendChild(node('span','PDF not attached to this earlier school entry.','lscp-pill'));
             card.appendChild(actions);section.appendChild(card);return;
           }
@@ -232,7 +252,7 @@
   }
   async function loadSubmissions() {
     refresh.disabled = true;
-    try { const data = await request('/api/lscp/submissions'); if (data.server_time && Number.isFinite(Date.parse(data.server_time))) serverOffset = Date.parse(data.server_time) - Date.now(); submissions = Array.isArray(data.submissions) ? data.submissions : []; if (role === 'admin') populateFilters(); else populateSchoolYears(data.active_school_year || activeSchoolYear); render(); }
+    try { const data = await request('/api/lscp/submissions'); if (data.server_time && Number.isFinite(Date.parse(data.server_time))) serverOffset = Date.parse(data.server_time) - Date.now(); submissions = Array.isArray(data.submissions) ? data.submissions : []; withdrawnSubmissions=Array.isArray(data.withdrawn_submissions)?data.withdrawn_submissions:[]; if (role === 'admin') populateFilters(); else populateSchoolYears(data.active_school_year || activeSchoolYear); render(); }
     catch (error) { message(error.message, true); element('lscpCount').textContent = 'Unable to load submissions.'; }
     finally { refresh.disabled = false; }
   }
@@ -279,7 +299,7 @@
         if (!schools.length) message(data.message || 'Your assigned school could not be matched to the directory.', true);
       }
       await loadSubmissions();
-      if(role==='principal')window.setInterval(()=>{if(calendarSchoolYear()!==activeSchoolYear)loadSubmissions();},60000);
+      if(role==='principal')window.setInterval(()=>{if(calendarSchoolYear()!==activeSchoolYear)loadSubmissions();else render();},60000);
     } catch (error) { message(error.message, true); element('lscpCount').textContent = 'Unable to initialize LSCP submissions.'; }
   })();
 })();

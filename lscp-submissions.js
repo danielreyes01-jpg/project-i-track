@@ -4,7 +4,7 @@ const LSCP_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 function getLscpEditState(row, account, now = Date.now()) {
   const start = Date.parse(row.created_at);
   const deadline = Number.isFinite(start) ? start + LSCP_EDIT_WINDOW_MS : 0;
-  return { edit_deadline: deadline ? new Date(deadline).toISOString() : null, can_edit: String(account.role).toLowerCase() === 'principal' && row.principal_user_id === account.id && !!row.document_size && now >= start && now < deadline };
+  return { edit_deadline: deadline ? new Date(deadline).toISOString() : null, can_edit: !row.deleted_at && String(account.role).toLowerCase() === 'principal' && row.principal_user_id === account.id && !!row.document_size && now >= start && now < deadline };
 }
 
 function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistrictSchoolReference, getActiveSchoolYear, multer, PDFDocument, ExcelJS }) {
@@ -48,6 +48,18 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
       next();
     });
   }
+  app.delete('/api/lscp/submissions/:id',access,principalOnly,async(req,res)=>{
+    try {
+      const result=await db.transaction(async trx=>{
+        const row=await trx('lscp_submissions').where({id:String(req.params.id || ''),principal_user_id:req.lscpAccount.id}).forUpdate().first();
+        if(!row || row.deleted_at)return {status:404,message:'No active submission was found.'};
+        if(!getLscpEditState(row,req.lscpAccount).can_edit)return {status:403,message:'Deletion is locked. The original 24-hour period has ended.'};
+        await trx('lscp_submissions').where({id:row.id}).whereNull('deleted_at').update({deleted_at:new Date().toISOString()});
+        return {status:200,message:'Submission removed from the active list. The PDF is retained in the database. Any re-upload must be within the original 24-hour deadline.'};
+      });
+      return res.status(result.status).json({message:result.message});
+    }catch(_){return res.status(500).json({message:'Unable to remove this submission. Please try again.'});}
+  });
   app.put('/api/lscp/submissions/:id/document', access, principalOnly, receivePdf, async (req, res) => {
     try {
       const file = req.file;
@@ -56,7 +68,7 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
       catch (_) { return res.status(400).json({ message: 'This PDF is damaged, empty, or password-protected. Upload a readable PDF document.' }); }
       const result = await db.transaction(async (trx) => {
         const row = await trx('lscp_submissions').where({ id: String(req.params.id || ''), principal_user_id: req.lscpAccount.id }).forUpdate().first();
-        if (!row || !row.document_size) return { status:404, message:'No editable PDF submission was found.' };
+        if (!row || row.deleted_at || !row.document_size) return { status:404, message:'No editable PDF submission was found.' };
         if (!getLscpEditState(row, req.lscpAccount).can_edit) return { status:403, message:'Editing is locked. The 24-hour editing period has ended.' };
         // Original creation time is never changed: replacing a PDF cannot restart the clock.
         let query = trx('lscp_submissions').where({ id:row.id, principal_user_id:req.lscpAccount.id });
@@ -85,13 +97,14 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
       catch (_) { return res.status(400).json({ message: 'This PDF is damaged, empty, or password-protected. Upload a readable PDF document.' }); }
       const now = new Date().toISOString();
       const document = { document_name: String(file.originalname || 'LSCP.pdf').split(/[\\/]/).pop().slice(0, 255), document_mime_type: 'application/pdf', document_size: file.size, document_data: file.buffer, document_uploaded_at: now };
-      const existing = await db('lscp_submissions').where({school_year:schoolYear}).andWhere(function(){this.where({district:selected.district,school_id:selected.school_id}).orWhere({principal_user_id:req.lscpAccount.id});}).first('id', 'principal_user_id', 'document_size','created_at','district','school_id');
+      const existing = await db('lscp_submissions').where({school_year:schoolYear}).andWhere(function(){this.where({district:selected.district,school_id:selected.school_id}).orWhere({principal_user_id:req.lscpAccount.id});}).first('id', 'principal_user_id', 'document_size','created_at','district','school_id','deleted_at');
       if (existing) {
-        if (existing.principal_user_id === req.lscpAccount.id && existing.district===selected.district && existing.school_id===selected.school_id && !existing.document_size) {
+        if (existing.principal_user_id === req.lscpAccount.id && existing.district===selected.district && existing.school_id===selected.school_id && (!existing.document_size || existing.deleted_at)) {
           const deadline=Date.parse(existing.created_at)+LSCP_EDIT_WINDOW_MS;
           if(!Number.isFinite(deadline)||Date.now()>=deadline)return res.status(403).json({message:'Uploading is locked. The 24-hour period from the original submission has ended.'});
-          const attached = await db('lscp_submissions').where({ id: existing.id }).whereNull('document_data').update(document);
-          if (attached) return res.json({ message: 'PDF uploaded to your existing LSCP school entry.', submission: { id: existing.id } });
+          let restore=db('lscp_submissions').where({id:existing.id});restore=existing.deleted_at?restore.where({deleted_at:existing.deleted_at}):restore.whereNull('document_data');
+          const attached = await restore.update({...document,deleted_at:null});
+          if (attached) return res.json({ message: 'PDF uploaded to your existing LSCP school entry. The original 24-hour deadline is unchanged.', submission: { id: existing.id } });
         }
         return res.status(409).json({ message: 'Only one LSCP submission is allowed per school/principal for ' + schoolYear + '. Use Edit / View PDF on the saved submission to replace its file within the original 24-hour period.' });
       }
@@ -106,7 +119,7 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
   app.get('/api/lscp/report', access, async (req, res) => {
     try {
       const ownOnly = String(req.lscpAccount.role).toLowerCase() === 'principal';
-      let query = db('lscp_submissions'); if (ownOnly) query=query.where({principal_user_id:req.lscpAccount.id});
+      let query = db('lscp_submissions').whereNull('deleted_at'); if (ownOnly) query=query.where({principal_user_id:req.lscpAccount.id});
       const district=String(req.query.district || '').trim(),schoolId=String(req.query.school_id || '').trim(),schoolYear=String(req.query.school_year || '').trim();
       if(district)query=query.where({district});if(schoolId)query=query.where({school_id:schoolId});
       if(schoolYear)query=query.where({school_year:schoolYear});
@@ -119,19 +132,20 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
   });
   app.get('/api/lscp/submissions', access, async (req, res) => {
     try {
-      let query = db('lscp_submissions');
+      let query = db('lscp_submissions').whereNull('deleted_at');
       if (String(req.lscpAccount.role).toLowerCase() === 'principal') query = query.where({ principal_user_id: req.lscpAccount.id });
       const district = String((req.query || {}).district || '').trim(), schoolId = String((req.query || {}).school_id || '').trim();
       if (district) query = query.where({ district });
       if (schoolId) query = query.where({ school_id: schoolId });
       const submissions = await query.select('id', 'principal_user_id', 'district', 'school_id', 'school_name', 'school_year', 'submitter_name', 'created_at', 'document_name', 'document_size', 'document_uploaded_at').orderBy('district', 'asc').orderBy('school_name', 'asc').orderBy('created_at', 'desc');
       const now = Date.now();
-      return res.json({ server_time:new Date(now).toISOString(), active_school_year:getActiveSchoolYear(), submissions:submissions.map((row) => { const { principal_user_id, ...fields } = row; return { ...fields, ...getLscpEditState(row, req.lscpAccount, now) }; }) });
+      const withdrawn=String(req.lscpAccount.role).toLowerCase()==='principal'?await db('lscp_submissions').where({principal_user_id:req.lscpAccount.id}).whereNotNull('deleted_at').select('school_year','created_at'):[];
+      return res.json({ server_time:new Date(now).toISOString(), active_school_year:getActiveSchoolYear(), withdrawn_submissions:withdrawn.map(row=>({school_year:row.school_year,edit_deadline:getLscpEditState(row,req.lscpAccount,now).edit_deadline})), submissions:submissions.map((row) => { const { principal_user_id, ...fields } = row; return { ...fields, ...getLscpEditState(row, req.lscpAccount, now) }; }) });
     } catch (_) { return res.status(500).json({ message: 'Unable to load LSCP school entries.' }); }
   });
   app.get('/api/lscp/submissions/:id/document', access, async (req, res) => {
     try {
-      let query = db('lscp_submissions').where({ id: String(req.params.id || '') });
+      let query = db('lscp_submissions').where({ id: String(req.params.id || '') }).whereNull('deleted_at');
       if (String(req.lscpAccount.role).toLowerCase() !== 'admin') query = query.where({ principal_user_id: req.lscpAccount.id });
       const row = await query.first('document_name', 'document_data');
       if (!row || !row.document_data) return res.status(404).json({ message: 'No PDF is available for this submission.' });

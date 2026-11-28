@@ -314,7 +314,7 @@ function renderSidebarAccountProfile(user) {
 		card.id = 'itrack-header-account';
 		card.className = 'itrack-header-account';
 		card.setAttribute('aria-label', 'Signed-in account');
-		card.innerHTML = '<button class="itrack-account-trigger" type="button" aria-expanded="false" aria-controls="itrack-account-popover" aria-label="View your account details"><span class="itrack-sidebar-avatar"></span><span class="itrack-account-trigger-name"></span><span aria-hidden="true">▾</span></button><div id="itrack-account-popover" class="itrack-account-popover" hidden><div class="itrack-account-popover-heading"><strong>My profile</strong><button class="itrack-account-close" type="button" aria-label="Close account details">×</button></div><div class="itrack-account-summary"><strong class="itrack-sidebar-account-name"></strong><small class="itrack-sidebar-account-role"></small><span class="itrack-sidebar-account-school"></span><span class="itrack-account-district"></span><span class="itrack-account-email"></span><span class="itrack-account-username"></span></div><form class="itrack-account-edit-form" novalidate hidden><div class="itrack-account-fields"></div><div class="itrack-account-actions"><button type="submit" class="itrack-account-save">Save changes</button><button type="button" class="itrack-account-cancel">Cancel</button></div></form><div class="itrack-account-view-actions"><button type="button" class="itrack-account-edit">✎ Edit profile</button><button type="button" class="itrack-account-done">Done</button></div><p class="itrack-account-message" role="status" aria-live="polite"></p></div>';
+		card.innerHTML = '<button class="itrack-account-trigger" type="button" aria-expanded="false" aria-controls="itrack-account-popover" aria-label="View your account details"><span class="itrack-sidebar-avatar"></span></button><div id="itrack-account-popover" class="itrack-account-popover" hidden><div class="itrack-account-popover-heading"><strong>My profile</strong><button class="itrack-account-close" type="button" aria-label="Close account details">×</button></div><div class="itrack-account-summary"><strong class="itrack-sidebar-account-name"></strong><small class="itrack-sidebar-account-role"></small><span class="itrack-sidebar-account-school"></span><span class="itrack-account-district"></span><span class="itrack-account-email"></span><span class="itrack-account-username"></span></div><form class="itrack-account-edit-form" novalidate hidden><div class="itrack-account-fields"></div><div class="itrack-account-actions"><button type="submit" class="itrack-account-save">Save changes</button><button type="button" class="itrack-account-cancel">Cancel</button></div></form><div class="itrack-account-view-actions"><button type="button" class="itrack-account-edit">✎ Edit profile</button><button type="button" class="itrack-account-done">Done</button><a class="itrack-account-go" href="/account.html">Go to My Account →</a></div><p class="itrack-account-message" role="status" aria-live="polite"></p></div>';
 		titlebar.insertBefore(card, titlebar.querySelector('.itrack-header-signout'));
 		initializeHeaderAccountPopover(card);
 	}
@@ -336,7 +336,6 @@ function renderSidebarAccountProfile(user) {
 		avatar.appendChild(image);
 	}
 	card.querySelector('.itrack-sidebar-account-name').textContent = name;
-	card.querySelector('.itrack-account-trigger-name').textContent = [user.firstname, user.lastname].filter(Boolean).join(' ') || name;
 	card.querySelector('.itrack-account-trigger').setAttribute('aria-label', `View account details for ${name}`);
 	card.querySelector('.itrack-sidebar-account-role').textContent = roleLabel;
 	const school = card.querySelector('.itrack-sidebar-account-school');
@@ -1644,11 +1643,14 @@ function initializeITrackInstallApp() {
 	const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 	if (standalone || document.querySelector('.itrack-install-app')) return;
 	const install = document.createElement('button');
-	install.type = 'button'; install.className = 'itrack-install-app'; install.innerHTML = '<span aria-hidden="true">⬇</span><span>Install App</span>';
+	install.type = 'button'; install.className = 'itrack-install-app'; install.title='Install App'; install.innerHTML = '<span aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg></span><span>Install App</span>';
 	install.setAttribute('aria-label', 'Install Project I-TRACK on this computer');
 	const modal = document.createElement('div'); modal.className = 'itrack-install-modal'; modal.hidden = true;
 	modal.innerHTML = '<section role="dialog" aria-modal="true" aria-labelledby="itrackInstallTitle"><button class="itrack-install-close" type="button" aria-label="Close">×</button><img src="/assets/project-itrack-logo.webp" alt="Project I-TRACK logo"><h2 id="itrackInstallTitle">Install Project I-TRACK</h2><p class="itrack-install-program">Flexible Learning Program of SDO Cebu Province</p><div class="itrack-install-copy"></div><button class="itrack-install-primary" type="button">Continue</button></section>';
-	document.body.append(install, modal);
+	const installHeader=document.getElementById('itrack-page-titlebar');
+	if(installHeader)installHeader.insertBefore(install,installHeader.querySelector('.itrack-school-year'));
+	else document.body.appendChild(install);
+	document.body.appendChild(modal);
 	const copy = modal.querySelector('.itrack-install-copy');
 	const primary = modal.querySelector('.itrack-install-primary');
 	const isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent);

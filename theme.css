@@ -2347,13 +2347,25 @@ html body .itrack-account-trigger .itrack-sidebar-avatar{flex:0 0 30px;width:30p
 html body .itrack-account-trigger-name{min-width:0;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body .itrack-header-account .itrack-account-popover{position:absolute;top:calc(100% + 10px);right:0;width:360px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;padding:18px;border:1px solid #c9dfe7;border-radius:18px;background:#fff;color:#153950;box-shadow:0 18px 50px #12304730;text-align:left}
 html body .itrack-header-account .itrack-account-popover[hidden],html body .itrack-header-account [hidden]{display:none!important}
+html body .itrack-header-account .itrack-account-popover:not([hidden]){display:block!important;left:auto;transform:none}
+html body .itrack-header-account .itrack-account-popover::before{left:auto;right:12px;transform:rotate(45deg)}
 html body .itrack-account-popover-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 html body .itrack-header-account .itrack-account-close{width:32px!important;min-height:32px;padding:3px!important;border:0!important;border-radius:50%;background:#edf5f7!important;color:#153950!important;font-size:1.2rem;box-shadow:none!important}
 html body .itrack-account-summary{display:grid;gap:6px;margin-bottom:16px;overflow-wrap:anywhere}
 html body .itrack-account-summary .itrack-sidebar-account-name{font-size:.92rem!important;line-height:1.4;white-space:normal;max-width:none;color:#153950!important}
 html body .itrack-account-summary small,html body .itrack-account-summary span{display:block;font-size:.76rem;line-height:1.5;color:#536e7e!important;white-space:normal;text-shadow:none}
 html body .itrack-account-summary .itrack-sidebar-account-role{color:#147d73!important}
-html body .itrack-account-actions,html body .itrack-account-view-actions{display:flex;gap:8px;align-items:center}
+html body .itrack-account-actions,html body .itrack-account-view-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+html body #itrack-header-account .itrack-account-trigger{width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;gap:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;transform:none!important}
+html body #itrack-header-account .itrack-account-trigger .itrack-sidebar-avatar{display:grid!important;flex:0 0 38px;width:38px;height:38px;margin:0;font-size:.75rem}
+html body #itrack-header-account .itrack-account-trigger:hover{background:#eaf4f8!important}
+html body .itrack-account-view-actions .itrack-account-go{display:flex;justify-content:center;flex-basis:100%;padding:9px 12px;border:1px solid #c9dfe7;border-radius:10px;background:#f0f7fa;color:#14516e;font:700 .76rem/1.4 Manrope,Arial,sans-serif;text-decoration:none}
+html body .itrack-account-go:hover{background:#e1f0f6}
+html body .itrack-account-go:focus-visible{outline:3px solid #f1c83e;outline-offset:2px}
+html body #itrack-page-titlebar .itrack-install-app{position:static!important;inset:auto!important;z-index:auto;margin:0;flex-shrink:0;min-height:36px!important;padding:6px 10px!important;border-radius:10px!important;gap:6px;font-size:.7rem!important;line-height:1.2;box-shadow:none!important;transform:none!important}
+html body #itrack-page-titlebar .itrack-install-app[hidden]{display:none!important}
+html body #itrack-page-titlebar .itrack-install-app>span:first-child{display:grid;place-items:center}
+@media(max-width:560px){html body #itrack-page-titlebar{gap:6px!important;padding:0 8px!important}html body #itrack-header-account .itrack-account-trigger{width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important}html body #itrack-header-account .itrack-account-trigger .itrack-sidebar-avatar{flex-basis:34px;width:34px;height:34px}html body #itrack-page-titlebar .itrack-install-app{width:32px!important;min-width:32px!important;min-height:34px!important;padding:6px!important}}
 html body .itrack-header-account .itrack-account-actions button,html body .itrack-header-account .itrack-account-view-actions button{width:auto!important;flex:1;padding:9px 12px!important;border:1px solid #c9dfe7!important;border-radius:10px!important;background:#edf5f7!important;color:#153950!important;box-shadow:none!important;transform:none!important}
 html body .itrack-header-account .itrack-account-actions .itrack-account-save,html body .itrack-header-account .itrack-account-view-actions .itrack-account-edit{background:#167798!important;color:#fff!important;border-color:#167798!important}
 html body .itrack-header-account button:focus-visible{outline:3px solid #f1c83e!important;outline-offset:2px}

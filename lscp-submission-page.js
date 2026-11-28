@@ -90,6 +90,7 @@ module.exports = `<!doctype html>
     .lscp-pdf-dialog [hidden] { display:none!important; }
     #lscpEditMessage { margin-top:10px;color:#14754f; }
     #lscpEditMessage.is-error { color:#b42318; }
+    body.lscp-page #lscpRecords .lscp-delete,body.lscp-page #lscpPdfDialog #lscpDeleteSubmission { background:#ae3030!important;border-color:#ae3030!important;color:#fff!important; }
     .lscp-edit-notice { display:block;margin-top:10px;font-size:.76rem;color:#536e7e; }
     @media(max-width:720px) { .lscp-pdf-dialog { width:calc(100vw - 12px);height:calc(100dvh - 16px);border-radius:12px; }.lscp-pdf-tools,.lscp-pdf-dialog header { padding:12px; } }
     .lscp-stat.lscp-progress-card { display:flex;flex-direction:row;align-items:center;gap:16px;min-width:0;padding:18px;text-align:left;min-height:148px; }
@@ -190,6 +191,7 @@ module.exports = `<!doctype html>
         </div>
       </div>
       <p id="lscpCount" role="status">Loading submissions…</p>
+      <p class="lscp-section-note">Uploaded PDFs remain stored after checking, after the 24-hour editing lock, and across school years. They are not automatically deleted.</p>
       <div id="lscpRecords"></div>
       <nav id="lscpPagination" class="lscp-pagination" aria-label="Submission pages" hidden><p id="lscpPageInfo" role="status"></p><div class="lscp-page-controls"><label for="lscpPageSize">Rows per page <select id="lscpPageSize" data-optional><option value="10">10</option><option value="25">25</option><option value="50">50</option></select></label><button id="lscpPrevPage" class="lscp-button secondary" type="button">← Previous</button><button id="lscpNextPage" class="lscp-button secondary" type="button">Next →</button></div></nav>
     </section>
@@ -198,7 +200,7 @@ module.exports = `<!doctype html>
     <header><div><h2 id="lscpPdfTitle">LSCP document</h2><p id="lscpPdfSchool"></p></div><button id="lscpPdfClose" class="lscp-button" type="button">Close</button></header>
     <iframe id="lscpPdfFrame" title="Full LSCP PDF preview"></iframe>
     <div class="lscp-pdf-tools"><p id="lscpEditDeadline"></p><p id="lscpEditInstructions">To change text or layout, download the PDF and edit it in your PDF editor, or edit the original document and export a new PDF. Upload the revised PDF here before the deadline.</p>
-      <div class="lscp-pdf-actions"><a id="lscpPreviewDownload" class="lscp-button" data-no-loader="true">↓ Download PDF</a><button id="lscpPdfPrint" class="lscp-button" type="button">Print PDF</button><a id="lscpPreviewOpen" class="lscp-button" target="_blank" rel="noopener" data-no-loader="true">Open PDF in new tab</a><button id="lscpEditChoose" class="lscp-button" type="button">↑ Choose revised PDF</button><button id="lscpEditSave" class="lscp-button" type="button" disabled>Save revised PDF</button><span id="lscpEditFileName">No revised PDF selected</span></div>
+      <div class="lscp-pdf-actions"><a id="lscpPreviewDownload" class="lscp-button" data-no-loader="true">↓ Download PDF</a><button id="lscpPdfPrint" class="lscp-button" type="button">Print PDF</button><a id="lscpPreviewOpen" class="lscp-button" target="_blank" rel="noopener" data-no-loader="true">Open PDF in new tab</a><button id="lscpEditChoose" class="lscp-button" type="button">↑ Choose revised PDF</button><button id="lscpEditSave" class="lscp-button" type="button" disabled>Save revised PDF</button><button id="lscpDeleteSubmission" class="lscp-button lscp-delete" type="button" hidden>Delete submission</button><span id="lscpEditFileName">No revised PDF selected</span></div>
       <input id="lscpEditInput" type="file" accept=".pdf,application/pdf" aria-label="Choose revised LSCP PDF" data-optional hidden><p id="lscpEditMessage" role="status" aria-live="polite"></p>
     </div>
   </dialog>

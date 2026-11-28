@@ -663,6 +663,9 @@ async function ensureSchema() {
   }
 
   const lscpColumns = await db("lscp_submissions").columnInfo();
+  if (!lscpColumns.deleted_at) {
+    await db.schema.alterTable("lscp_submissions", table => table.string("deleted_at",40).nullable());
+  }
   if (!lscpColumns.document_data) {
     await db.schema.alterTable("lscp_submissions", (table) => {
       table.string("document_name", 255).nullable();
