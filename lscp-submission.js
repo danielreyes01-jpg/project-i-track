@@ -30,7 +30,8 @@
     if (!previewEntry) return;
     const canEdit = editable(previewEntry);
     element('lscpEditChoose').hidden = !canEdit; element('lscpEditSave').hidden = !canEdit;
-    element('lscpDeleteSubmission').hidden=!canEdit;element('lscpDeleteSubmission').disabled=replacing;
+    element('lscpDeleteSubmission').hidden=role!=='principal';element('lscpDeleteSubmission').disabled=replacing || !canEdit;
+    element('lscpDeleteSubmission').title=canEdit?'Delete within the original 24-hour window':'Deletion is disabled after the original 24-hour deadline. The PDF remains stored.';
     element('lscpEditFileName').hidden = !canEdit; element('lscpEditInstructions').hidden = !canEdit;
     element('lscpEditChoose').disabled = replacing; element('lscpEditSave').disabled = replacing || !revisedPdf || !canEdit;
     element('lscpEditDeadline').textContent = canEdit ? 'Editing available until ' + time(previewEntry.edit_deadline) + '. Replacing the file will not extend this deadline.' : role === 'admin' ? 'Administrator preview · Only the submitting principal can replace a PDF during its first 24 hours.' : 'Editing locked · The 24-hour period from the original submission has ended. You can still view and download your PDF.';
@@ -68,7 +69,7 @@
       const result=await request('/api/lscp/submissions/'+encodeURIComponent(entry.id),{method:'DELETE'});
       replacing=false;if(pdfDialog.open)closePreview();message(result.message);await loadSubmissions();
     }catch(error){message(error.message,true);if(pdfDialog.open)element('lscpEditMessage').textContent=error.message;}
-    finally{replacing=false;button.disabled=false;updateEditControls();}
+    finally{replacing=false;button.disabled=!editable(entry);updateEditControls();}
   }
   element('lscpDeleteSubmission').addEventListener('click',()=>{if(previewEntry)deleteSubmission(previewEntry,element('lscpDeleteSubmission'));});
   pdfDialog.addEventListener('cancel', (event) => { event.preventDefault(); closePreview(); });
@@ -209,8 +210,10 @@
               card.appendChild(node('span',editable(entry)?'Editable until '+time(entry.edit_deadline):'Editing locked after 24 hours','lscp-edit-notice'));
               const link=node('a','↓ Download PDF','lscp-button secondary');link.href='/api/lscp/submissions/'+encodeURIComponent(entry.id)+'/document';link.download=entry.document_name;link.dataset.noLoader='true';
               const view=node('button',editable(entry)?'✎ Edit / View PDF':'View PDF','lscp-button secondary');view.type='button';view.addEventListener('click',()=>openPreview(entry,view));
-              const print=node('button','Print PDF','lscp-button secondary');print.type='button';print.addEventListener('click',()=>openPreview(entry,print,true));actions.append(node('span',entry.document_name),link,view,print);
-              if(editable(entry)){const remove=node('button','Delete','lscp-button lscp-delete');remove.type='button';remove.addEventListener('click',()=>deleteSubmission(entry,remove));actions.appendChild(remove);}
+              const print=node('button','Print PDF','lscp-button secondary');print.type='button';print.addEventListener('click',()=>openPreview(entry,print,true));
+              const buttonGroup=node('div',null,'lscp-file-actions');buttonGroup.append(link,view,print);
+              const remove=node('button','Delete','lscp-button lscp-delete');remove.type='button';remove.disabled=!editable(entry);remove.title=editable(entry)?'Delete within the original 24-hour window':'Deletion is disabled after 24 hours. Your PDF remains stored and viewable.';remove.addEventListener('click',()=>deleteSubmission(entry,remove));buttonGroup.appendChild(remove);
+              actions.append(node('span',entry.document_name,'lscp-file-name'),buttonGroup);
             }else actions.appendChild(node('span','PDF not attached to this earlier school entry.','lscp-pill'));
             card.appendChild(actions);section.appendChild(card);return;
           }

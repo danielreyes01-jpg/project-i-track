@@ -73,7 +73,11 @@ module.exports = `<!doctype html>
     .lscp-district h3 { display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:.97rem; }
     .lscp-pill { display:inline-block;padding:4px 9px;border-radius:999px;background:#edf5f8;color:#426b7c;font-size:.68rem;font-weight:700; }
     .lscp-school-head { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px; }.lscp-school-head h4 { margin:0; }
-    .lscp-file-row { display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:12px;font-size:.78rem; }.lscp-file-row .lscp-button { margin:0; }
+    .lscp-file-row { display:flex;flex-direction:column;align-items:stretch;gap:12px;padding-top:12px;font-size:.78rem; }.lscp-file-row .lscp-button { margin:0; }
+    .lscp-file-name { display:block;overflow-wrap:anywhere; }
+    .lscp-file-actions { display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap; }
+    body.lscp-page #lscpRecords .lscp-file-actions>.lscp-button,body.lscp-page #lscpRecords .lscp-row-actions>.lscp-button,body.lscp-page #lscpPdfDialog .lscp-pdf-actions>.lscp-button { display:inline-flex;align-items:center;justify-content:center;min-height:42px!important;height:42px!important;padding:10px 16px!important;margin:0!important;line-height:1.2;text-decoration:none!important;white-space:nowrap; }
+    @media(max-width:560px) { .lscp-file-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }body.lscp-page #lscpRecords .lscp-file-actions>.lscp-button { width:100%!important;min-width:0!important;min-height:44px!important;height:auto!important;padding:9px 10px!important;white-space:normal; } }
     @media(max-width:720px) { body.lscp-page main.lscp-main { width:calc(100% - 24px);margin:16px auto!important; }.lscp-hero { padding:22px; }.lscp-hero-icon { display:none; }.lscp-stats { gap:8px; }.lscp-stat { padding:14px 10px;display:block; }.lscp-stat-icon { display:none; }.lscp-stat strong { font-size:1.4rem; }.lscp-stat small { font-size:.65rem; }.lscp-filter-grid { grid-template-columns:1fr; }.lscp-workspace { padding:20px; } }
     .lscp-pdf-dialog { width:calc(100vw - 40px);max-width:1400px;height:calc(100dvh - 50px);max-height:none;padding:0;border:1px solid #d4e3e9;border-radius:18px;background:#fff;color:#153950;overflow:hidden;box-shadow:0 24px 80px #12304735;color-scheme:light; }
     .lscp-pdf-dialog::backdrop { background:#58708060;backdrop-filter:blur(4px); }
@@ -131,13 +135,13 @@ module.exports = `<!doctype html>
     .lscp-page-controls select { width:auto;min-width:70px;padding:8px;border:1px solid #c5dce5;border-radius:8px;background:#fff;font:inherit; }
     .lscp-pagination p,.lscp-pagination label { font-size:.78rem;color:#536e7e; }
     @media(max-width:720px) { .lscp-directory-filters .lscp-filter-grid { grid-template-columns:1fr; } }
-    .lscp-school-line { display:grid;grid-template-columns:minmax(130px,1.1fr) minmax(120px,.9fr) minmax(170px,1.3fr) minmax(200px,1.4fr);gap:18px;align-items:start;padding:18px 0;border-bottom:1px solid #d8e6eb; }
+    .lscp-school-line { display:grid;grid-template-columns:minmax(130px,1.1fr) minmax(120px,.9fr) minmax(170px,1.3fr) minmax(365px,1.5fr);gap:18px;align-items:start;padding:18px 0;border-bottom:1px solid #d8e6eb; }
     .lscp-school-line:last-child { border-bottom:0;padding-bottom:0; }
     .lscp-school-line>div { min-width:0;overflow-wrap:anywhere; }
     .lscp-school-line strong,.lscp-school-line span { display:block;font-size:.84rem;color:#153950; }
     .lscp-school-line small { display:block;margin-top:5px;font-size:.72rem;line-height:1.5;color:#627c8c; }
     .lscp-school-line .lscp-button,.lscp-district-head .lscp-button { font-size:.72rem;padding:8px 10px;white-space:normal; }
-    @media(max-width:1000px) { .lscp-school-line { grid-template-columns:1fr 1fr; }.lscp-school-line>.lscp-row-actions { grid-column:1/-1; } }
+    @media(max-width:1200px) { .lscp-school-line { grid-template-columns:1fr 1fr; }.lscp-school-line>.lscp-row-actions { grid-column:1/-1; } }
     @media(max-width:560px) { .lscp-school-line { grid-template-columns:1fr;gap:10px; }.lscp-directory-actions { width:100%; } }
   </style>
 </head>
