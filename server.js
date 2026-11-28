@@ -4619,7 +4619,7 @@ app.use((err, req, res, next) => {
 const ADMIN_DATABASE_TABLES = [
   "users", "learners", "learning_resources", "online_quizzes", "online_quiz_questions",
   "online_quiz_attempts", "approval_requests", "adm_requests", "student_module_progress",
-  "student_attendance", "adviser_student_messages", "lscp_submissions", "user_guides"
+  "student_attendance", "adviser_student_messages", "lscp_submissions", "user_guides", "user_guide_downloads"
 ];
 
 app.get("/api/admin/database/status", requireAdmin, async (req, res) => {

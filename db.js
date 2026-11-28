@@ -684,6 +684,13 @@ async function ensureSchema() {
       table.string('uploaded_by',64).notNullable();table.string('created_at',40).notNullable();table.index(['created_at'],'idx_user_guides_created');
     });
   }
+  const guideColumns=await db('user_guides').columnInfo();
+  if(!guideColumns.document_mime_type)await db.schema.alterTable('user_guides',table=>table.string('document_mime_type',80).notNullable().defaultTo('application/pdf'));
+  if(!(await db.schema.hasTable('user_guide_downloads')))await db.schema.createTable('user_guide_downloads',table=>{
+    table.string('id',64).primary();table.string('guide_id',64).notNullable();table.string('guide_title',160).notNullable();table.string('document_name',255).notNullable();
+    table.string('user_id',64).notNullable();table.string('user_name',300).notNullable();table.string('email',255).nullable();table.string('role',40).notNullable();table.string('district',150).nullable();table.string('school',255).nullable();
+    table.string('download_token',64).notNullable();table.string('created_at',40).notNullable();table.unique(['user_id','guide_id','download_token'],'uq_guide_download_token');table.index(['guide_id','created_at'],'idx_guide_download_activity');
+  });
 
   const schoolYearTables = [
     ["learners", "date_started"],
