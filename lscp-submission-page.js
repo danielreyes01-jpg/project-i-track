@@ -152,6 +152,20 @@ module.exports = `<!doctype html>
     .lscp-school-line .lscp-button,.lscp-district-head .lscp-button { font-size:.72rem;padding:8px 10px;white-space:normal; }
     @media(max-width:1200px) { .lscp-school-line { grid-template-columns:1fr 1fr; }.lscp-school-line>.lscp-row-actions { grid-column:1/-1; } }
     @media(max-width:560px) { .lscp-school-line { grid-template-columns:1fr;gap:10px; }.lscp-directory-actions { width:100%; } }
+    /* Administrator district tables: compact rows, stable pastel district accents. */
+    body.lscp-page #lscpRecords .lscp-district-table { padding:16px;background:var(--district-pastel);border-color:var(--district-border);border-left-color:var(--district-accent);border-radius:15px; }
+    body.lscp-page #lscpRecords .lscp-district-table .lscp-district-head { padding-bottom:12px;margin-bottom:12px;border-color:var(--district-border); }
+    body.lscp-page #lscpRecords .lscp-schools-table { width:100%!important;table-layout:fixed!important;border-collapse:separate;border-spacing:0;border:1px solid var(--district-border);border-radius:10px;overflow:hidden;background:#fff; }
+    body.lscp-page #lscpRecords .lscp-schools-table th { padding:9px 10px!important;background:var(--district-heading)!important;color:#153950!important;border:0;border-bottom:1px solid var(--district-border);font-size:.72rem!important;line-height:1.3!important;text-align:left; }
+    body.lscp-page #lscpRecords .lscp-schools-table th:nth-child(1) { width:23%; }body.lscp-page #lscpRecords .lscp-schools-table th:nth-child(2) { width:19%; }body.lscp-page #lscpRecords .lscp-schools-table th:nth-child(3) { width:31%; }body.lscp-page #lscpRecords .lscp-schools-table th:nth-child(4) { width:27%; }
+    body.lscp-page #lscpRecords .lscp-schools-table .lscp-school-line { display:table-row!important; }
+    body.lscp-page #lscpRecords .lscp-schools-table td { padding:10px!important;vertical-align:middle!important;border:0;border-bottom:1px solid #e0e9ee;background:#ffffffc9;color:#153950;font-size:.77rem!important;line-height:1.35!important; }
+    body.lscp-page #lscpRecords .lscp-schools-table tr:nth-child(even) td { background:var(--district-pastel); }body.lscp-page #lscpRecords .lscp-schools-table tr:last-child td { border-bottom:0; }
+    body.lscp-page #lscpRecords .lscp-schools-table strong,body.lscp-page #lscpRecords .lscp-schools-table span { font-size:.77rem;line-height:1.35; }body.lscp-page #lscpRecords .lscp-schools-table small { margin-top:3px;font-size:.67rem;line-height:1.4; }
+    body.lscp-page #lscpRecords .lscp-schools-table .lscp-table-filename { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    body.lscp-page #lscpRecords .lscp-table-actions { display:flex;gap:6px;flex-wrap:wrap; }
+    body.lscp-page #lscpRecords .lscp-schools-table .lscp-table-actions>.lscp-button { min-height:34px!important;height:34px!important;padding:7px 9px!important;font-size:.68rem!important;border-radius:8px!important;box-shadow:none!important; }
+    @media(max-width:720px) { body.lscp-page #lscpRecords .lscp-schools-table thead { display:none; }body.lscp-page #lscpRecords .lscp-schools-table,body.lscp-page #lscpRecords .lscp-schools-table tbody { display:block; }body.lscp-page #lscpRecords .lscp-schools-table .lscp-school-line { display:block!important;border-bottom:1px solid var(--district-border); }body.lscp-page #lscpRecords .lscp-schools-table td { display:block;padding:7px 10px!important;border-bottom:0; }body.lscp-page #lscpRecords .lscp-schools-table td::before { content:attr(data-label);display:block;margin-bottom:3px;font-size:.62rem;font-weight:700;color:#627c8c; } }
   </style>
 </head>
 <body class="lscp-page">

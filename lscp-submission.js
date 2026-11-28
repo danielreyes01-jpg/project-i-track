@@ -175,6 +175,7 @@
   function node(tag, text, className) {
     const item = document.createElement(tag); if (text != null) item.textContent = text; if (className) item.className = className; return item;
   }
+  function districtHue(name){let hash=0;for(const letter of String(name).normalize('NFKC').trim().toLowerCase())hash=(hash*31+letter.charCodeAt(0))>>>0;return hash%360;}
   function populateFilters() {
     const selectedDistrict = districtFilter.value, selectedSchool = schoolFilter.value;
     const districts = [...new Set(directorySchools.map((row) => row.district))].sort();
@@ -236,9 +237,17 @@
     groups.forEach((schoolGroups, name) => {
       if(!visibleDistricts.has(name))return;
       const section = node('section', null, 'lscp-district');
+      if(role==='admin'){
+        const hue=districtHue(name);section.className+=' lscp-district-table';section.style.setProperty('--district-pastel','hsl('+hue+',65%,95%)');section.style.setProperty('--district-border','hsl('+hue+',45%,78%)');section.style.setProperty('--district-accent','hsl('+hue+',44%,39%)');section.style.setProperty('--district-heading','hsl('+hue+',58%,90%)');
+      }
       const districtHead=node('div',null,'lscp-district-head'),heading = node('h3', name); heading.appendChild(node('span', schoolGroups.size + (schoolGroups.size === 1 ? ' school' : ' schools'), 'lscp-pill'));
       const tools=node('div',null,'lscp-row-actions'),download=node('a','↓ Download report','lscp-button secondary');download.href=reportUrl(name,role!=='principal'?schoolFilter.value:'');download.dataset.noLoader='true';
       const print=node('button','Print report','lscp-button secondary');print.type='button';print.addEventListener('click',()=>printDistrictReport(name,[...schoolGroups.values()].flat()));tools.append(download,print);districtHead.append(heading,tools);section.appendChild(districtHead);
+      let tableBody=null;
+      if(role==='admin'){
+        const table=node('table',null,'lscp-schools-table');table.setAttribute('aria-label',name+' school submissions');const head=node('thead'),header=node('tr');
+        ['School','Submitted by','Submission','Actions'].forEach(label=>{const th=node('th',label);th.scope='col';header.appendChild(th);});head.appendChild(header);tableBody=node('tbody');table.append(head,tableBody);section.appendChild(table);
+      }
       schoolGroups.forEach((entries) => {
         entries.filter(entry=>visibleIds.has(entry.id)).forEach((entry) => {
           if (role === 'principal') {
@@ -257,20 +266,22 @@
             }else actions.appendChild(node('span','PDF not attached to this earlier school entry.','lscp-pill'));
             card.appendChild(actions);section.appendChild(card);return;
           }
-          const school=node('div',null,'lscp-school-line'),identity=node('div'),person=node('div'),details=node('div'),fileRow=node('div',null,'lscp-row-actions');
+          const tableMode=role==='admin',school=node(tableMode?'tr':'div',null,'lscp-school-line'),identity=node(tableMode?'td':'div'),person=node(tableMode?'td':'div'),details=node(tableMode?'td':'div'),fileRow=node('div',null,tableMode?'lscp-row-actions lscp-table-actions':'lscp-row-actions');
+          if(tableMode){identity.dataset.label='School';person.dataset.label='Submitted by';details.dataset.label='Submission';}
           identity.append(node('strong',entry.school_name),node('small','School ID '+entry.school_id));
           person.append(node('span',entry.submitter_name || 'Principal'),node('small','SY '+entry.school_year));
-          details.append(node('span',time(entry.created_at)),node('small',entry.document_name || 'PDF not attached'));
+          const filename=node('small',entry.document_name || 'PDF not attached','lscp-table-filename');filename.title=entry.document_name || '';details.append(node('span',time(entry.created_at)),filename);
           if (entry.document_name && entry.document_size) {
-            const link = node('a', '↓ Download PDF', 'lscp-button secondary'); link.href = '/api/lscp/submissions/' + encodeURIComponent(entry.id) + '/document'; link.download = entry.document_name; link.dataset.noLoader = 'true';
+            const link = node('a', tableMode?'↓ Download':'↓ Download PDF', 'lscp-button secondary'); link.href = '/api/lscp/submissions/' + encodeURIComponent(entry.id) + '/document'; link.download = entry.document_name; link.dataset.noLoader = 'true';link.title='Download PDF for '+entry.school_name;
             fileRow.appendChild(link);
-            const preview = node('button', editable(entry) ? '✎ Edit / View PDF' : 'View PDF', 'lscp-button secondary'); preview.type = 'button';
+            const preview = node('button', tableMode?'View':editable(entry) ? '✎ Edit / View PDF' : 'View PDF', 'lscp-button secondary'); preview.type = 'button';preview.title='View PDF for '+entry.school_name;
             preview.addEventListener('click', () => openPreview(entry, preview));
             fileRow.appendChild(preview);
-            const printPdf=node('button','Print PDF','lscp-button secondary');printPdf.type='button';printPdf.addEventListener('click',()=>openPreview(entry,printPdf,true));fileRow.appendChild(printPdf);
+            const printPdf=node('button',tableMode?'Print':'Print PDF','lscp-button secondary');printPdf.type='button';printPdf.title='Print PDF for '+entry.school_name;printPdf.addEventListener('click',()=>openPreview(entry,printPdf,true));fileRow.appendChild(printPdf);
             details.appendChild(node('small','Updated: '+time(entry.document_uploaded_at)));
           } else fileRow.appendChild(node('span', 'PDF not attached to this earlier school entry.', 'lscp-pill'));
-          school.append(identity,person,details,fileRow);section.appendChild(school);
+          if(tableMode){const actionsCell=node('td');actionsCell.dataset.label='Actions';actionsCell.appendChild(fileRow);school.append(identity,person,details,actionsCell);tableBody.appendChild(school);}
+          else{school.append(identity,person,details,fileRow);section.appendChild(school);}
         });
       }); records.appendChild(section);
     });
