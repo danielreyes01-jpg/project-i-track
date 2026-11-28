@@ -249,8 +249,8 @@
         const hue=districtHue(name);section.className+=' lscp-district-table';section.style.setProperty('--district-pastel','hsl('+hue+',65%,95%)');section.style.setProperty('--district-border','hsl('+hue+',45%,78%)');section.style.setProperty('--district-accent','hsl('+hue+',44%,39%)');section.style.setProperty('--district-heading','hsl('+hue+',58%,90%)');
       }
       const districtHead=node('div',null,'lscp-district-head'),heading = node('h3', name); heading.appendChild(node('span', schoolGroups.size + (schoolGroups.size === 1 ? ' school' : ' schools'), 'lscp-pill'));
-      const tools=node('div',null,'lscp-row-actions'),download=node('a','↓ Download report','lscp-button secondary');download.href=reportUrl(name,role!=='principal'?schoolFilter.value:'');download.dataset.noLoader='true';
-      const print=node('button','Print report','lscp-button secondary');print.type='button';print.addEventListener('click',()=>printDistrictReport(name,[...schoolGroups.values()].flat()));tools.append(download,print);districtHead.append(heading,tools);section.appendChild(districtHead);
+      const tools=node('div',null,'lscp-row-actions'),download=iconAction('a','download-report','Download report for '+name,'download');download.href=reportUrl(name,role!=='principal'?schoolFilter.value:'');download.dataset.noLoader='true';
+      const print=iconAction('button','print-report','Print report for '+name,'print');print.type='button';print.addEventListener('click',()=>printDistrictReport(name,[...schoolGroups.values()].flat()));tools.append(download,print);districtHead.append(heading,tools);section.appendChild(districtHead);
       let tableBody=null;
       if(role==='admin'){
         const table=node('table',null,'lscp-schools-table');table.setAttribute('aria-label',name+' school submissions');const head=node('thead'),header=node('tr');
