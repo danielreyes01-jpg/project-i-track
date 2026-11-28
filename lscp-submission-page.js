@@ -92,24 +92,28 @@ module.exports = `<!doctype html>
     #lscpEditMessage.is-error { color:#b42318; }
     .lscp-edit-notice { display:block;margin-top:10px;font-size:.76rem;color:#536e7e; }
     @media(max-width:720px) { .lscp-pdf-dialog { width:calc(100vw - 12px);height:calc(100dvh - 16px);border-radius:12px; }.lscp-pdf-tools,.lscp-pdf-dialog header { padding:12px; } }
-    .lscp-stat.lscp-progress-card { display:flex;flex-direction:column;gap:18px;min-width:0;padding:26px 20px;text-align:center; }
+    .lscp-stat.lscp-progress-card { display:flex;flex-direction:row;align-items:center;gap:16px;min-width:0;padding:18px;text-align:left;min-height:148px; }
+    .lscp-stats>.lscp-stat:first-child { display:flex;align-items:center;min-height:148px;padding:18px 20px;background:linear-gradient(125deg,#f1f7fd,#fff); }
+    .lscp-stats:not(.has-division-charts)>.lscp-stat:first-child { min-height:96px; }
+    #lscpDistrictCard { background:#f5f9ff;border-color:#cbdff4; }
+    #lscpSchoolCard { background:#f4fbf7;border-color:#cbe6d9; }
     .lscp-stat.lscp-progress-card[hidden] { display:none!important; }
     .lscp-stats:not(.has-division-charts) { grid-template-columns:1fr; }
-    .lscp-donut { --fill-angle:0deg;--ring-color:#1b70b3;position:relative;display:grid;place-items:center;flex:none;width:174px;height:174px;border-radius:50%;background:conic-gradient(var(--ring-color) var(--fill-angle),#e4eeeb 0);box-shadow:0 8px 22px #123e5b08; }
-    .lscp-donut::before { content:"";position:absolute;inset:23px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #ffffffaa; }
+    .lscp-donut { --fill-angle:0deg;--ring-color:#1774c8;--ring-track:#cfe3f9;position:relative;display:grid;place-items:center;flex:none;width:112px;height:112px;border-radius:50%;background:conic-gradient(var(--ring-color) var(--fill-angle),var(--ring-track) 0);box-shadow:0 4px 12px #123e5b08; }
+    .lscp-donut::before { content:"";position:absolute;inset:15px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #ffffffaa; }
     .lscp-donut-center { position:relative;z-index:1;display:grid;gap:3px; }
-    .lscp-donut-center>span { font-size:1.8rem;line-height:1.2;font-weight:800;color:#153950;letter-spacing:-.04em; }
-    .lscp-donut-center>small { color:#647e90;font-size:.78rem; }
-    .lscp-donut.school-donut { --ring-color:#23936f; }
+    .lscp-donut-center>span { font-size:1.32rem;line-height:1.2;font-weight:800;color:#153950;letter-spacing:-.04em; }
+    .lscp-donut-center>small { color:#647e90;font-size:.65rem; }
+    .lscp-donut.school-donut { --ring-color:#129466;--ring-track:#c5e9d7; }
     .lscp-progress-copy { min-width:0;width:100%; }
-    .lscp-progress-copy h2 { margin:0 0 8px;font-size:.95rem;line-height:1.35;color:#153950; }
-    .lscp-progress-copy p { margin:4px 0;font-size:.76rem;color:#536e7e;line-height:1.5; }
+    .lscp-progress-copy h2 { margin:0 0 4px;font-size:.95rem;line-height:1.35;color:#153950; }
+    .lscp-progress-copy p { margin:3px 0;font-size:.74rem;color:#536e7e;line-height:1.4; }
     .lscp-progress-copy strong { display:inline;font-size:1.1rem;margin:0;color:#153950; }
     .lscp-progress-copy .lscp-progress-total { font-size:1.1rem;font-weight:750;color:#153950; }
-    .lscp-progress-copy .lscp-remaining-pill { display:inline-block;margin-top:9px;padding:4px 12px;border-radius:999px;background:#f0f6f8;font-size:.7rem; }
+    .lscp-progress-copy .lscp-remaining-pill { display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;background:#e9f1f6;font-size:.68rem; }
     .lscp-progress-copy .lscp-chart-scope { font-size:.65rem;color:#6a8190; }
-    @media(max-width:1100px) { .lscp-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.lscp-stats>.lscp-stat:first-child { grid-column:1/-1; } }
-    @media(max-width:560px) { .lscp-stats { grid-template-columns:1fr; }.lscp-stat.lscp-progress-card { padding:22px; }.lscp-donut { width:168px;height:168px; } }
+    @media(max-width:1100px) { .lscp-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.lscp-stats>.lscp-stat:first-child { grid-column:1/-1;min-height:88px; }.lscp-stat.lscp-progress-card { gap:12px;padding:16px; }.lscp-donut { width:104px;height:104px; } }
+    @media(max-width:560px) { .lscp-stats { grid-template-columns:1fr; }.lscp-stat.lscp-progress-card { padding:16px;min-height:136px; }.lscp-donut { width:104px;height:104px; } }
     .lscp-district-head { display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #cddfe7; }
     .lscp-district-head h3 { border:0;padding:0;margin:0;gap:12px; }
     .lscp-row-actions,.lscp-directory-actions { display:flex;align-items:center;flex-wrap:wrap;gap:8px; }
