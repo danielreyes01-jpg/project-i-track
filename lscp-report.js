@@ -1,4 +1,4 @@
-async function buildLscpReport(ExcelJS, rows, { now = new Date(), district = '', schoolId = '', ownOnly = false } = {}) {
+async function buildLscpReport(ExcelJS, rows, { now = new Date(), district = '', schoolId = '', schoolYear = '', ownOnly = false } = {}) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Project I-TRACK'; workbook.created = now; workbook.modified = now;
   const sheet = workbook.addWorksheet('LSCP Submissions', { views:[{state:'frozen',ySplit:8}], pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0} });
@@ -10,7 +10,7 @@ async function buildLscpReport(ExcelJS, rows, { now = new Date(), district = '',
   sheet.getCell('A1').fill = {type:'pattern',pattern:'solid',fgColor:{argb:'FF123E5B'}}; sheet.getRow(1).height = 36;
   sheet.mergeCells('A2:J2'); sheet.getCell('A2').value = 'Project I-TRACK · Division of Cebu Province';
   sheet.getCell('A3').value = 'As of (Philippine time)'; sheet.mergeCells('B3:J3'); sheet.getCell('B3').value = phDate(now); sheet.getCell('B3').numFmt = dateFormat;
-  sheet.mergeCells('A4:J4'); sheet.getCell('A4').value = 'Scope: ' + (ownOnly ? 'Own submissions' : 'Administrator view') + '; District: ' + (district || 'All districts') + '; School ID: ' + (schoolId || 'All schools');
+  sheet.mergeCells('A4:J4'); sheet.getCell('A4').value = 'Scope: ' + (ownOnly ? 'Own submissions' : 'Administrator view') + '; District: ' + (district || 'All districts') + '; School ID: ' + (schoolId || 'All schools') + '; School year: ' + (schoolYear || 'All years');
   const districtCount = new Set(rows.map(row => row.district)).size, schoolCount = new Set(rows.map(row => row.district+'|'+row.school_id)).size;
   sheet.mergeCells('A5:J5'); sheet.getCell('A5').value = 'Submissions: '+rows.length+'; Districts: '+districtCount+' / 58; Schools: '+schoolCount+' / 1,346';
   sheet.mergeCells('A6:J6'); sheet.getCell('A6').value = 'Source: saved LSCP submissions at extraction. All dates and times below are Philippine time (UTC+08:00).';

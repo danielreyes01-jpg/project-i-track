@@ -78,19 +78,22 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
       const selected = assignment(req.lscpAccount).find((school) => school.district === String(body.district || '').trim() && school.school_name === String(body.school_name || '').trim() && school.school_id === String(body.school_id || '').trim());
       if (!selected) return res.status(403).json({ message: 'District, School ID and School Name must match your assigned school in the school directory.' });
       const schoolYear = getActiveSchoolYear();
+      if(body.school_year && String(body.school_year)!==schoolYear)return res.status(409).json({message:'The school year has changed. Refresh the page and submit for '+schoolYear+'.'});
       const file = req.file;
       if (!file || !file.buffer || file.buffer.subarray(0, 5).toString() !== '%PDF-') return res.status(400).json({ message: 'Please upload a valid PDF document. Other file formats are not accepted.' });
       try { const pdf = await PDFDocument.load(file.buffer); if (!pdf.getPageCount()) throw new Error('Empty PDF'); }
       catch (_) { return res.status(400).json({ message: 'This PDF is damaged, empty, or password-protected. Upload a readable PDF document.' }); }
       const now = new Date().toISOString();
       const document = { document_name: String(file.originalname || 'LSCP.pdf').split(/[\\/]/).pop().slice(0, 255), document_mime_type: 'application/pdf', document_size: file.size, document_data: file.buffer, document_uploaded_at: now };
-      const existing = await db('lscp_submissions').where({ district: selected.district, school_id: selected.school_id, school_year: schoolYear }).first('id', 'principal_user_id', 'document_size');
+      const existing = await db('lscp_submissions').where({school_year:schoolYear}).andWhere(function(){this.where({district:selected.district,school_id:selected.school_id}).orWhere({principal_user_id:req.lscpAccount.id});}).first('id', 'principal_user_id', 'document_size','created_at','district','school_id');
       if (existing) {
-        if (existing.principal_user_id === req.lscpAccount.id && !existing.document_size) {
+        if (existing.principal_user_id === req.lscpAccount.id && existing.district===selected.district && existing.school_id===selected.school_id && !existing.document_size) {
+          const deadline=Date.parse(existing.created_at)+LSCP_EDIT_WINDOW_MS;
+          if(!Number.isFinite(deadline)||Date.now()>=deadline)return res.status(403).json({message:'Uploading is locked. The 24-hour period from the original submission has ended.'});
           const attached = await db('lscp_submissions').where({ id: existing.id }).whereNull('document_data').update(document);
           if (attached) return res.json({ message: 'PDF uploaded to your existing LSCP school entry.', submission: { id: existing.id } });
         }
-        return res.status(409).json({ message: 'This school already has an LSCP submission for ' + schoolYear + '. Please use the saved submission.' });
+        return res.status(409).json({ message: 'Only one LSCP submission is allowed per school/principal for ' + schoolYear + '. Use Edit / View PDF on the saved submission to replace its file within the original 24-hour period.' });
       }
       const row = { id: crypto.randomUUID(), principal_user_id: req.lscpAccount.id, submitter_name: [req.lscpAccount.firstname, req.lscpAccount.middlename, req.lscpAccount.lastname].filter(Boolean).join(' '), ...selected, school_year: schoolYear, created_at: now, ...document };
       await db('lscp_submissions').insert(row);
@@ -104,10 +107,11 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
     try {
       const ownOnly = String(req.lscpAccount.role).toLowerCase() === 'principal';
       let query = db('lscp_submissions'); if (ownOnly) query=query.where({principal_user_id:req.lscpAccount.id});
-      const district=String(req.query.district || '').trim(),schoolId=String(req.query.school_id || '').trim();
+      const district=String(req.query.district || '').trim(),schoolId=String(req.query.school_id || '').trim(),schoolYear=String(req.query.school_year || '').trim();
       if(district)query=query.where({district});if(schoolId)query=query.where({school_id:schoolId});
+      if(schoolYear)query=query.where({school_year:schoolYear});
       const rows=await query.select('district','school_id','school_name','school_year','submitter_name','created_at','document_name','document_size','document_uploaded_at').orderBy('district','asc').orderBy('school_name','asc');
-      const now=new Date(),buffer=await require('./lscp-report').buildLscpReport(ExcelJS,rows,{now,district,schoolId,ownOnly});
+      const now=new Date(),buffer=await require('./lscp-report').buildLscpReport(ExcelJS,rows,{now,district,schoolId,schoolYear,ownOnly});
       res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.attachment('LSCP-Submission-Report-'+now.toISOString().replace(/[:.]/g,'-')+'.xlsx');
       return res.send(Buffer.from(buffer));
@@ -122,7 +126,7 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
       if (schoolId) query = query.where({ school_id: schoolId });
       const submissions = await query.select('id', 'principal_user_id', 'district', 'school_id', 'school_name', 'school_year', 'submitter_name', 'created_at', 'document_name', 'document_size', 'document_uploaded_at').orderBy('district', 'asc').orderBy('school_name', 'asc').orderBy('created_at', 'desc');
       const now = Date.now();
-      return res.json({ server_time:new Date(now).toISOString(), submissions:submissions.map((row) => { const { principal_user_id, ...fields } = row; return { ...fields, ...getLscpEditState(row, req.lscpAccount, now) }; }) });
+      return res.json({ server_time:new Date(now).toISOString(), active_school_year:getActiveSchoolYear(), submissions:submissions.map((row) => { const { principal_user_id, ...fields } = row; return { ...fields, ...getLscpEditState(row, req.lscpAccount, now) }; }) });
     } catch (_) { return res.status(500).json({ message: 'Unable to load LSCP school entries.' }); }
   });
   app.get('/api/lscp/submissions/:id/document', access, async (req, res) => {

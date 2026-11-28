@@ -95,6 +95,10 @@ module.exports = `<!doctype html>
     .lscp-stat.lscp-progress-card { display:flex;flex-direction:row;align-items:center;gap:16px;min-width:0;padding:18px;text-align:left;min-height:148px; }
     .lscp-stats>.lscp-stat:first-child { display:flex;align-items:center;min-height:148px;padding:18px 20px;background:linear-gradient(125deg,#f1f7fd,#fff); }
     .lscp-stats:not(.has-division-charts)>.lscp-stat:first-child { min-height:96px; }
+    .lscp-school-year-control { margin-left:auto;display:grid;gap:5px;font-size:.78rem;color:#315568; }
+    .lscp-school-year-control[hidden] { display:none!important; }
+    .lscp-school-year-control select { width:180px;max-width:100%;min-height:42px;padding:8px 12px;border:1px solid #bdd7e4;border-radius:10px;background:#fff;font:inherit;color:#153950; }
+    @media(max-width:560px) { .lscp-school-year-control select { width:145px; } }
     #lscpDistrictCard { background:#f5f9ff;border-color:#cbdff4; }
     #lscpSchoolCard { background:#f4fbf7;border-color:#cbe6d9; }
     .lscp-stat.lscp-progress-card[hidden] { display:none!important; }
@@ -154,15 +158,17 @@ module.exports = `<!doctype html>
     </section>
     <div class="lscp-account"><span>School: <span id="lscpSchool">Loading…</span></span><span>District: <span id="lscpDistrict">Loading…</span></span></div>
     <section id="lscpStats" class="lscp-stats" aria-label="Submission overview">
-      <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">▤</span><div><small>Submissions</small><strong id="lscpTotalSubmissions">0</strong></div></div>
+      <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">▤</span><div><small>Submissions</small><strong id="lscpTotalSubmissions">0</strong></div><label id="lscpSchoolYearControl" class="lscp-school-year-control" for="lscpSchoolYearSelect" hidden>School year<select id="lscpSchoolYearSelect" data-optional aria-describedby="lscpSchoolYearHelp"></select><small id="lscpSchoolYearHelp">New year added every June 1</small></label></div>
       <div id="lscpDistrictCard" class="lscp-stat lscp-progress-card" hidden><div id="lscpDistrictDonut" class="lscp-donut" role="img" aria-label="District submission progress"><div class="lscp-donut-center" aria-hidden="true"><span id="lscpDistrictPercent">0.0%</span><small>Districts</small></div></div><div class="lscp-progress-copy"><h2 class="lscp-progress-total"><strong id="lscpDistrictCount">0</strong> / 58</h2><p>Districts with submissions</p><p class="lscp-chart-scope">Current view / division target</p><p class="lscp-remaining-pill"><span id="lscpDistrictRemaining">58</span> remaining</p></div></div>
       <div id="lscpSchoolCard" class="lscp-stat lscp-progress-card" hidden><div id="lscpSchoolDonut" class="lscp-donut school-donut" role="img" aria-label="School submission progress"><div class="lscp-donut-center" aria-hidden="true"><span id="lscpSchoolPercent">0.0%</span><small>Schools</small></div></div><div class="lscp-progress-copy"><h2 class="lscp-progress-total"><strong id="lscpSchoolCount">0</strong> / 1,346</h2><p>Schools with submissions</p><p class="lscp-chart-scope">Current view / division target</p><p class="lscp-remaining-pill"><span id="lscpSchoolRemaining">1,346</span> remaining</p></div></div>
     </section>
     <div id="lscpStatus" class="lscp-status" role="status" aria-live="polite" hidden></div>
+    <p id="lscpHistoricalNotice" class="lscp-status" hidden></p>
+    <p id="lscpSubmissionLimitNotice" class="lscp-status" role="status" hidden></p>
     <section id="lscpPrincipalSection" class="lscp-workspace" aria-labelledby="lscp-form-title" hidden>
       <h2 id="lscp-form-title">Submit your LSCP</h2>
       <p class="lscp-section-note">Select a district to see its schools. Confirm your assigned school details, then attach the PDF document. Submissions must match your account’s assigned school.</p>
-      <p>School year: <strong id="lscpYear">—</strong> · You may replace your PDF within 24 hours of the original submission. After that, editing is locked.</p>
+      <p>School year: <strong id="lscpYear">—</strong> · Only one submission is allowed per school/principal per school year. You may replace its PDF within 24 hours of the original submission. After that, editing and re-uploading are locked.</p>
       <form id="lscpForm" novalidate>
         <fieldset id="lscpFields" disabled><div class="lscp-grid">
           <label for="lscpDistrictSelect">District<select id="lscpDistrictSelect" required><option value="">Select district</option></select></label>
