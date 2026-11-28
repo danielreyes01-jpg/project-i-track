@@ -166,6 +166,9 @@ module.exports = `<!doctype html>
     body.lscp-page #lscpRecords .lscp-table-actions { display:flex;gap:6px;flex-wrap:wrap; }
     body.lscp-page #lscpRecords .lscp-schools-table .lscp-table-actions>.lscp-button { min-height:34px!important;height:34px!important;padding:7px 9px!important;font-size:.68rem!important;border-radius:8px!important;box-shadow:none!important; }
     @media(max-width:720px) { body.lscp-page #lscpRecords .lscp-schools-table thead { display:none; }body.lscp-page #lscpRecords .lscp-schools-table,body.lscp-page #lscpRecords .lscp-schools-table tbody { display:block; }body.lscp-page #lscpRecords .lscp-schools-table .lscp-school-line { display:block!important;border-bottom:1px solid var(--district-border); }body.lscp-page #lscpRecords .lscp-schools-table td { display:block;padding:7px 10px!important;border-bottom:0; }body.lscp-page #lscpRecords .lscp-schools-table td::before { content:attr(data-label);display:block;margin-bottom:3px;font-size:.62rem;font-weight:700;color:#627c8c; } }
+    body.lscp-page #lscpRecords .lscp-file-actions,body.lscp-page #lscpRecords .lscp-table-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    body.lscp-page #lscpRecords .lscp-file-actions>.lscp-icon-action,body.lscp-page #lscpRecords .lscp-row-actions>.lscp-icon-action{display:inline-flex;align-items:center;justify-content:center;width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;margin:0!important;border-radius:11px!important;flex:0 0 40px}
+    .lscp-icon-action svg{width:20px;height:20px;pointer-events:none}.lscp-icon-action:focus-visible{outline:3px solid #e9b627;outline-offset:3px}
   </style>
 </head>
 <body class="lscp-page">

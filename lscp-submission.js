@@ -176,6 +176,14 @@
     const item = document.createElement(tag); if (text != null) item.textContent = text; if (className) item.className = className; return item;
   }
   function districtHue(name){let hash=0;for(const letter of String(name).normalize('NFKC').trim().toLowerCase())hash=(hash*31+letter.charCodeAt(0))>>>0;return hash%360;}
+  function iconAction(tag, action, label, icon = action) {
+    const item=node(tag,null,'lscp-button lscp-icon-action '+(action==='delete'?'lscp-delete':'secondary'));
+    item.dataset.action=action;item.title=label;item.setAttribute('aria-label',label);
+    const paths={download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',view:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12m13 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0',edit:'m15 4 5 5M4 20l4-1L21 6l-5-5L3 14l-1 8Z',print:'M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v8H6Zm11-2h1',delete:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7'};
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    for(const [key,value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(key,value);
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',paths[icon]);svg.appendChild(path);item.appendChild(svg);return item;
+  }
   function populateFilters() {
     const selectedDistrict = districtFilter.value, selectedSchool = schoolFilter.value;
     const districts = [...new Set(directorySchools.map((row) => row.district))].sort();
@@ -257,11 +265,11 @@
             const actions=node('div',null,'lscp-file-row');
             if(entry.document_name && entry.document_size){
               card.appendChild(node('span',editable(entry)?'Editable until '+time(entry.edit_deadline):'Editing locked after 24 hours','lscp-edit-notice'));
-              const link=node('a','↓ Download PDF','lscp-button secondary');link.href='/api/lscp/submissions/'+encodeURIComponent(entry.id)+'/document';link.download=entry.document_name;link.dataset.noLoader='true';
-              const view=node('button',editable(entry)?'✎ Edit / View PDF':'View PDF','lscp-button secondary');view.type='button';view.addEventListener('click',()=>openPreview(entry,view));
-              const print=node('button','Print PDF','lscp-button secondary');print.type='button';print.addEventListener('click',()=>openPreview(entry,print,true));
+              const link=iconAction('a','download','Download PDF for '+entry.school_name);link.href='/api/lscp/submissions/'+encodeURIComponent(entry.id)+'/document';link.download=entry.document_name;link.dataset.noLoader='true';
+              const view=iconAction('button','view',(editable(entry)?'Edit / View PDF for ':'View PDF for ')+entry.school_name,editable(entry)?'edit':'view');view.type='button';view.addEventListener('click',()=>openPreview(entry,view));
+              const print=iconAction('button','print','Print PDF for '+entry.school_name);print.type='button';print.addEventListener('click',()=>openPreview(entry,print,true));
               const buttonGroup=node('div',null,'lscp-file-actions');buttonGroup.append(link,view,print);
-              const remove=node('button','Delete','lscp-button lscp-delete');remove.type='button';remove.disabled=!editable(entry);remove.title=editable(entry)?'Delete within the original 24-hour window':'Deletion is disabled after 24 hours. Your PDF remains stored and viewable.';remove.addEventListener('click',()=>deleteSubmission(entry,remove));buttonGroup.appendChild(remove);
+              const remove=iconAction('button','delete','Delete PDF for '+entry.school_name);remove.type='button';remove.disabled=!editable(entry);remove.title=editable(entry)?'Delete within the original 24-hour window':'Deletion is disabled after 24 hours. Your PDF remains stored and viewable.';remove.addEventListener('click',()=>deleteSubmission(entry,remove));buttonGroup.appendChild(remove);
               actions.append(node('span',entry.document_name,'lscp-file-name'),buttonGroup);
             }else actions.appendChild(node('span','PDF not attached to this earlier school entry.','lscp-pill'));
             card.appendChild(actions);section.appendChild(card);return;
@@ -272,12 +280,12 @@
           person.append(node('span',entry.submitter_name || 'Principal'),node('small','SY '+entry.school_year));
           const filename=node('small',entry.document_name || 'PDF not attached','lscp-table-filename');filename.title=entry.document_name || '';details.append(node('span',time(entry.created_at)),filename);
           if (entry.document_name && entry.document_size) {
-            const link = node('a', tableMode?'↓ Download':'↓ Download PDF', 'lscp-button secondary'); link.href = '/api/lscp/submissions/' + encodeURIComponent(entry.id) + '/document'; link.download = entry.document_name; link.dataset.noLoader = 'true';link.title='Download PDF for '+entry.school_name;
+            const link = iconAction('a','download','Download PDF for '+entry.school_name); link.href = '/api/lscp/submissions/' + encodeURIComponent(entry.id) + '/document'; link.download = entry.document_name; link.dataset.noLoader = 'true';
             fileRow.appendChild(link);
-            const preview = node('button', tableMode?'View':editable(entry) ? '✎ Edit / View PDF' : 'View PDF', 'lscp-button secondary'); preview.type = 'button';preview.title='View PDF for '+entry.school_name;
+            const preview = iconAction('button','view','View PDF for '+entry.school_name); preview.type = 'button';
             preview.addEventListener('click', () => openPreview(entry, preview));
             fileRow.appendChild(preview);
-            const printPdf=node('button',tableMode?'Print':'Print PDF','lscp-button secondary');printPdf.type='button';printPdf.title='Print PDF for '+entry.school_name;printPdf.addEventListener('click',()=>openPreview(entry,printPdf,true));fileRow.appendChild(printPdf);
+            const printPdf=iconAction('button','print','Print PDF for '+entry.school_name);printPdf.type='button';printPdf.addEventListener('click',()=>openPreview(entry,printPdf,true));fileRow.appendChild(printPdf);
             details.appendChild(node('small','Updated: '+time(entry.document_uploaded_at)));
           } else fileRow.appendChild(node('span', 'PDF not attached to this earlier school entry.', 'lscp-pill'));
           if(tableMode){const actionsCell=node('td');actionsCell.dataset.label='Actions';actionsCell.appendChild(fileRow);school.append(identity,person,details,actionsCell);tableBody.appendChild(school);}
