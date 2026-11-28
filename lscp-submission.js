@@ -41,6 +41,7 @@
   function closePreview() {
     if (replacing) return;
     pdfDialog.close(); element('lscpPdfFrame').onload=null; element('lscpPdfFrame').src = 'about:blank';
+    resetUploadProgress('lscpEdit');
     window.clearInterval(editTimer); editTimer = null; previewEntry = null; revisedPdf = null; editInput.value = '';
     if (previewTrigger) previewTrigger.focus();
   }
@@ -53,7 +54,7 @@
     if (pdfDialog.open) return;
     previewEntry = entry; previewTrigger = trigger; revisedPdf = null; editInput.value = '';
     element('lscpEditFileName').textContent = 'No revised PDF selected'; element('lscpEditMessage').textContent = '';
-    element('lscpEditProgress').hidden=true;
+    resetUploadProgress('lscpEdit');
     element('lscpPdfSchool').textContent = entry.school_name + ' · ' + entry.district;
     const url = '/api/lscp/submissions/' + encodeURIComponent(entry.id) + '/document';
     element('lscpPdfFrame').src = url + '?inline=1&v=' + encodeURIComponent(entry.document_uploaded_at || entry.created_at) + '#view=FitH';
@@ -64,13 +65,17 @@
   }
   element('lscpPdfClose').addEventListener('click', closePreview);
   async function deleteSubmission(entry,button) {
-    if(replacing)return;
+    if(replacing || saving)return;
     if(!editable(entry)){message('Deletion is locked. The original 24-hour period has ended.',true);render();return;}
     if(!window.confirm('Remove the LSCP submission for '+entry.school_name+' ('+entry.school_year+') from the active list? The PDF will be retained in the database. Re-uploading is allowed only before '+time(entry.edit_deadline)+'.'))return;
     replacing=true;button.disabled=true;updateEditControls();
     try {
       const result=await request('/api/lscp/submissions/'+encodeURIComponent(entry.id),{method:'DELETE'});
-      replacing=false;if(pdfDialog.open)closePreview();message(result.message);await loadSubmissions();
+      replacing=false;if(pdfDialog.open)closePreview();
+      resetUploadProgress('lscpUpload');resetUploadProgress('lscpEdit');
+      pdfFile=null;pdfInput.value='';element('lscpPdfName').textContent='No PDF selected';
+      revisedPdf=null;editInput.value='';element('lscpEditFileName').textContent='No revised PDF selected';
+      message(result.message);await loadSubmissions();
     }catch(error){message(error.message,true);if(pdfDialog.open)element('lscpEditMessage').textContent=error.message;}
     finally{replacing=false;button.disabled=!editable(entry);updateEditControls();}
   }
@@ -78,6 +83,7 @@
   pdfDialog.addEventListener('cancel', (event) => { event.preventDefault(); closePreview(); });
   element('lscpEditChoose').addEventListener('click', () => { updateEditControls(); if (previewEntry && editable(previewEntry) && !replacing) editInput.click(); });
   editInput.addEventListener('change', () => {
+    resetUploadProgress('lscpEdit');
     const file = editInput.files && editInput.files[0]; revisedPdf = null;
     element('lscpEditMessage').textContent = ''; element('lscpEditMessage').classList.toggle('is-error', false);
     if (file && (!/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf') || file.size > 10 * 1024 * 1024)) {
@@ -98,7 +104,7 @@
   });
   element('lscpChoosePdf').addEventListener('click', () => pdfInput.click());
   pdfInput.addEventListener('change', () => {
-    element('lscpUploadProgress').hidden=true;
+    resetUploadProgress('lscpUpload');
     const file = pdfInput.files && pdfInput.files[0];
     if (!file) { pdfFile = null; element('lscpPdfName').textContent = 'No PDF selected'; return; }
     if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf') || file.size > 10 * 1024 * 1024) {
@@ -133,13 +139,17 @@
       xhr.onload=()=>{
         const data=xhr.response;
         if(xhr.status<200 || xhr.status>=300 || !data || typeof data!=='object'){fail(data && data.message || 'PDF upload was not saved. Please refresh and try again.');return;}
-        if(settled)return;settled=true;bar.value=100;wrapper.setAttribute('aria-busy','false');label.textContent='PDF uploaded and saved successfully.';resolve(data);
+        if(settled)return;settled=true;resetUploadProgress(prefix);resolve(data);
       };
       xhr.onerror=()=>fail('Connection interrupted. Refresh the submission list to check whether the PDF was saved before retrying.');
       xhr.ontimeout=()=>fail('Upload timed out. Refresh the submission list before retrying.');
       xhr.onabort=()=>fail('Upload cancelled. Refresh the submission list before retrying.');
       try{xhr.send(body);}catch(_){fail('Unable to start the PDF upload. Please try again.');}
     });
+  }
+  function resetUploadProgress(prefix) {
+    const wrapper=element(prefix+'Progress');wrapper.hidden=true;wrapper.setAttribute('aria-busy','false');wrapper.classList.toggle('is-error',false);
+    element(prefix+'ProgressBar').value=0;element(prefix+'ProgressText').textContent='';
   }
   function options(select, entries, placeholder, selected) {
     select.replaceChildren(new Option(placeholder, ''));
