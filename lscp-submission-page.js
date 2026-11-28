@@ -29,8 +29,11 @@ module.exports = `<!doctype html>
     .lscp-button:disabled { opacity:.6;cursor:wait; }
     .lscp-status { margin:16px 0;padding:12px 16px;border-radius:10px;background:#e4f5eb;color:#09613b;line-height:1.5; }
     .lscp-status.is-error { background:#ffeded;color:#a32323; }
-    .lscp-district { margin-top:22px; }
-    .lscp-district h3 { border-bottom:1px solid #d7e5e9;padding-bottom:10px; }
+    #lscpRecords { display:grid;gap:20px; }
+    .lscp-district { min-width:0;margin-top:0;padding:20px;border:1px solid #cadfe7;border-left:4px solid #1c647e;border-radius:18px;background:linear-gradient(145deg,#f0f7fa,#f8fbfc);box-shadow:0 5px 16px #123e5b08; }
+    .lscp-district h3 { margin:0 0 16px;border-bottom:1px solid #cddfe7;padding:0 0 14px;color:#123e5b; }
+    .lscp-district>.lscp-school { margin:12px 0 0;background:#fff; }
+    @media(max-width:720px) { #lscpRecords { gap:14px; }.lscp-district { padding:14px 12px;border-radius:14px; }.lscp-district>.lscp-school { padding:14px; } }
     .lscp-school { border:1px solid #d7e5e9;border-radius:14px;padding:18px;margin:14px 0;overflow-wrap:anywhere; }
     .lscp-school h4 { margin:0 0 12px;font-size:1rem; }
     .lscp-entry { display:grid;grid-template-columns:1.3fr .8fr 1fr;gap:12px;padding:12px 0;border-top:1px solid #e4edf0; }
