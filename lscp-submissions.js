@@ -7,7 +7,7 @@ function getLscpEditState(row, account, now = Date.now()) {
   return { edit_deadline: deadline ? new Date(deadline).toISOString() : null, can_edit: String(account.role).toLowerCase() === 'principal' && row.principal_user_id === account.id && !!row.document_size && now >= start && now < deadline };
 }
 
-function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistrictSchoolReference, getActiveSchoolYear, multer, PDFDocument }) {
+function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistrictSchoolReference, getActiveSchoolYear, multer, PDFDocument, ExcelJS }) {
   const uploadPdf = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 }, fileFilter: (req, file, done) => {
     if (!/\.pdf$/i.test(file.originalname || '') || file.mimetype !== 'application/pdf') return done(new Error('Only PDF files are accepted.'));
     done(null, true);
@@ -99,6 +99,19 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
       if (['SQLITE_CONSTRAINT', 'ER_DUP_ENTRY', '23505'].includes(error.code)) return res.status(409).json({ message: 'This school has already submitted an LSCP school entry for the current school year.' });
       return res.status(500).json({ message: 'Unable to save the LSCP school entry. Please try again.' });
     }
+  });
+  app.get('/api/lscp/report', access, async (req, res) => {
+    try {
+      const ownOnly = String(req.lscpAccount.role).toLowerCase() === 'principal';
+      let query = db('lscp_submissions'); if (ownOnly) query=query.where({principal_user_id:req.lscpAccount.id});
+      const district=String(req.query.district || '').trim(),schoolId=String(req.query.school_id || '').trim();
+      if(district)query=query.where({district});if(schoolId)query=query.where({school_id:schoolId});
+      const rows=await query.select('district','school_id','school_name','school_year','submitter_name','created_at','document_name','document_size','document_uploaded_at').orderBy('district','asc').orderBy('school_name','asc');
+      const now=new Date(),buffer=await require('./lscp-report').buildLscpReport(ExcelJS,rows,{now,district,schoolId,ownOnly});
+      res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.attachment('LSCP-Submission-Report-'+now.toISOString().replace(/[:.]/g,'-')+'.xlsx');
+      return res.send(Buffer.from(buffer));
+    } catch (_) { return res.status(500).json({message:'Unable to extract the LSCP submission report. Please try again.'}); }
   });
   app.get('/api/lscp/submissions', access, async (req, res) => {
     try {

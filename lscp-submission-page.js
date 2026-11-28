@@ -92,18 +92,35 @@ module.exports = `<!doctype html>
     #lscpEditMessage.is-error { color:#b42318; }
     .lscp-edit-notice { display:block;margin-top:10px;font-size:.76rem;color:#536e7e; }
     @media(max-width:720px) { .lscp-pdf-dialog { width:calc(100vw - 12px);height:calc(100dvh - 16px);border-radius:12px; }.lscp-pdf-tools,.lscp-pdf-dialog header { padding:12px; } }
-    .lscp-stat.lscp-progress-card { display:flex;gap:18px;min-width:0; }
-    .lscp-donut { --fill-angle:0deg;--ring-color:#168c74;position:relative;display:grid;place-items:center;flex:0 0 104px;width:104px;height:104px;border-radius:50%;background:conic-gradient(var(--ring-color) var(--fill-angle),#e8eff3 0); }
-    .lscp-donut::before { content:"";position:absolute;inset:10px;border-radius:50%;background:#fff; }
-    .lscp-donut>span { position:relative;z-index:1;font-size:1.1rem;font-weight:800;color:#153950; }
-    .lscp-donut.school-donut { --ring-color:#237ea3; }
-    .lscp-progress-copy { min-width:0;flex:1; }
+    .lscp-stat.lscp-progress-card { display:flex;flex-direction:column;gap:18px;min-width:0;padding:26px 20px;text-align:center; }
+    .lscp-stat.lscp-progress-card[hidden] { display:none!important; }
+    .lscp-stats:not(.has-division-charts) { grid-template-columns:1fr; }
+    .lscp-donut { --fill-angle:0deg;--ring-color:#1b70b3;position:relative;display:grid;place-items:center;flex:none;width:174px;height:174px;border-radius:50%;background:conic-gradient(var(--ring-color) var(--fill-angle),#e4eeeb 0);box-shadow:0 8px 22px #123e5b08; }
+    .lscp-donut::before { content:"";position:absolute;inset:23px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #ffffffaa; }
+    .lscp-donut-center { position:relative;z-index:1;display:grid;gap:3px; }
+    .lscp-donut-center>span { font-size:1.8rem;line-height:1.2;font-weight:800;color:#153950;letter-spacing:-.04em; }
+    .lscp-donut-center>small { color:#647e90;font-size:.78rem; }
+    .lscp-donut.school-donut { --ring-color:#23936f; }
+    .lscp-progress-copy { min-width:0;width:100%; }
     .lscp-progress-copy h2 { margin:0 0 8px;font-size:.95rem;line-height:1.35;color:#153950; }
     .lscp-progress-copy p { margin:4px 0;font-size:.76rem;color:#536e7e;line-height:1.5; }
-    .lscp-progress-copy strong { display:inline;font-size:.95rem;margin:0;color:#153950; }
+    .lscp-progress-copy strong { display:inline;font-size:1.1rem;margin:0;color:#153950; }
+    .lscp-progress-copy .lscp-progress-total { font-size:1.1rem;font-weight:750;color:#153950; }
+    .lscp-progress-copy .lscp-remaining-pill { display:inline-block;margin-top:9px;padding:4px 12px;border-radius:999px;background:#f0f6f8;font-size:.7rem; }
     .lscp-progress-copy .lscp-chart-scope { font-size:.65rem;color:#6a8190; }
     @media(max-width:1100px) { .lscp-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.lscp-stats>.lscp-stat:first-child { grid-column:1/-1; } }
-    @media(max-width:560px) { .lscp-stats { grid-template-columns:1fr; }.lscp-stat.lscp-progress-card { padding:18px; }.lscp-donut { flex-basis:96px;width:96px;height:96px; } }
+    @media(max-width:560px) { .lscp-stats { grid-template-columns:1fr; }.lscp-stat.lscp-progress-card { padding:22px; }.lscp-donut { width:168px;height:168px; } }
+    .lscp-district-head { display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #cddfe7; }
+    .lscp-district-head h3 { border:0;padding:0;margin:0;gap:12px; }
+    .lscp-row-actions,.lscp-directory-actions { display:flex;align-items:center;flex-wrap:wrap;gap:8px; }
+    .lscp-school-line { display:grid;grid-template-columns:minmax(130px,1.1fr) minmax(120px,.9fr) minmax(170px,1.3fr) minmax(200px,1.4fr);gap:18px;align-items:start;padding:18px 0;border-bottom:1px solid #d8e6eb; }
+    .lscp-school-line:last-child { border-bottom:0;padding-bottom:0; }
+    .lscp-school-line>div { min-width:0;overflow-wrap:anywhere; }
+    .lscp-school-line strong,.lscp-school-line span { display:block;font-size:.84rem;color:#153950; }
+    .lscp-school-line small { display:block;margin-top:5px;font-size:.72rem;line-height:1.5;color:#627c8c; }
+    .lscp-school-line .lscp-button,.lscp-district-head .lscp-button { font-size:.72rem;padding:8px 10px;white-space:normal; }
+    @media(max-width:1000px) { .lscp-school-line { grid-template-columns:1fr 1fr; }.lscp-school-line>.lscp-row-actions { grid-column:1/-1; } }
+    @media(max-width:560px) { .lscp-school-line { grid-template-columns:1fr;gap:10px; }.lscp-directory-actions { width:100%; } }
   </style>
 </head>
 <body class="lscp-page">
@@ -123,10 +140,10 @@ module.exports = `<!doctype html>
       </div>
     </section>
     <div class="lscp-account"><span>School: <span id="lscpSchool">Loading…</span></span><span>District: <span id="lscpDistrict">Loading…</span></span></div>
-    <section class="lscp-stats" aria-label="Submission overview">
+    <section id="lscpStats" class="lscp-stats" aria-label="Submission overview">
       <div class="lscp-stat"><span class="lscp-stat-icon" aria-hidden="true">▤</span><div><small>Submissions</small><strong id="lscpTotalSubmissions">0</strong></div></div>
-      <div class="lscp-stat lscp-progress-card"><div id="lscpDistrictDonut" class="lscp-donut" role="img" aria-label="District submission progress"><span id="lscpDistrictPercent" aria-hidden="true">0.0%</span></div><div class="lscp-progress-copy"><h2>District submissions</h2><p><strong id="lscpDistrictCount">0</strong> of 58 districts submitted</p><p><span id="lscpDistrictRemaining">58</span> remaining</p><p class="lscp-chart-scope">Current view · Division target: 58</p></div></div>
-      <div class="lscp-stat lscp-progress-card"><div id="lscpSchoolDonut" class="lscp-donut school-donut" role="img" aria-label="School submission progress"><span id="lscpSchoolPercent" aria-hidden="true">0.0%</span></div><div class="lscp-progress-copy"><h2>School submissions</h2><p><strong id="lscpSchoolCount">0</strong> of 1,346 schools submitted</p><p><span id="lscpSchoolRemaining">1,346</span> remaining</p><p class="lscp-chart-scope">Current view · Division target: 1,346</p></div></div>
+      <div id="lscpDistrictCard" class="lscp-stat lscp-progress-card" hidden><div id="lscpDistrictDonut" class="lscp-donut" role="img" aria-label="District submission progress"><div class="lscp-donut-center" aria-hidden="true"><span id="lscpDistrictPercent">0.0%</span><small>Districts</small></div></div><div class="lscp-progress-copy"><h2 class="lscp-progress-total"><strong id="lscpDistrictCount">0</strong> / 58</h2><p>Districts with submissions</p><p class="lscp-chart-scope">Current view / division target</p><p class="lscp-remaining-pill"><span id="lscpDistrictRemaining">58</span> remaining</p></div></div>
+      <div id="lscpSchoolCard" class="lscp-stat lscp-progress-card" hidden><div id="lscpSchoolDonut" class="lscp-donut school-donut" role="img" aria-label="School submission progress"><div class="lscp-donut-center" aria-hidden="true"><span id="lscpSchoolPercent">0.0%</span><small>Schools</small></div></div><div class="lscp-progress-copy"><h2 class="lscp-progress-total"><strong id="lscpSchoolCount">0</strong> / 1,346</h2><p>Schools with submissions</p><p class="lscp-chart-scope">Current view / division target</p><p class="lscp-remaining-pill"><span id="lscpSchoolRemaining">1,346</span> remaining</p></div></div>
     </section>
     <div id="lscpStatus" class="lscp-status" role="status" aria-live="polite" hidden></div>
     <section id="lscpPrincipalSection" class="lscp-workspace" aria-labelledby="lscp-form-title" hidden>
@@ -153,7 +170,7 @@ module.exports = `<!doctype html>
       </div>
     </section>
     <section class="lscp-workspace" aria-labelledby="lscp-records-title">
-      <div class="lscp-toolbar"><h2 id="lscp-records-title">Submission directory</h2><button id="lscpRefresh" class="lscp-button secondary" type="button"><span aria-hidden="true">↻</span> Refresh</button></div>
+      <div class="lscp-toolbar"><h2 id="lscp-records-title">Submission directory</h2><div class="lscp-directory-actions"><a id="lscpReport" class="lscp-button" href="/api/lscp/report" data-no-loader="true">↓ Submission Report (Excel)</a><button id="lscpRefresh" class="lscp-button secondary" type="button"><span aria-hidden="true">↻</span> Refresh</button></div></div>
       <p id="lscpCount" role="status">Loading submissions…</p>
       <div id="lscpRecords"></div>
     </section>
@@ -162,7 +179,7 @@ module.exports = `<!doctype html>
     <header><div><h2 id="lscpPdfTitle">LSCP document</h2><p id="lscpPdfSchool"></p></div><button id="lscpPdfClose" class="lscp-button" type="button">Close</button></header>
     <iframe id="lscpPdfFrame" title="Full LSCP PDF preview"></iframe>
     <div class="lscp-pdf-tools"><p id="lscpEditDeadline"></p><p id="lscpEditInstructions">To change text or layout, download the PDF and edit it in your PDF editor, or edit the original document and export a new PDF. Upload the revised PDF here before the deadline.</p>
-      <div class="lscp-pdf-actions"><a id="lscpPreviewDownload" class="lscp-button" data-no-loader="true">↓ Download PDF</a><a id="lscpPreviewOpen" class="lscp-button" target="_blank" rel="noopener" data-no-loader="true">Open PDF in new tab</a><button id="lscpEditChoose" class="lscp-button" type="button">↑ Choose revised PDF</button><button id="lscpEditSave" class="lscp-button" type="button" disabled>Save revised PDF</button><span id="lscpEditFileName">No revised PDF selected</span></div>
+      <div class="lscp-pdf-actions"><a id="lscpPreviewDownload" class="lscp-button" data-no-loader="true">↓ Download PDF</a><button id="lscpPdfPrint" class="lscp-button" type="button">Print PDF</button><a id="lscpPreviewOpen" class="lscp-button" target="_blank" rel="noopener" data-no-loader="true">Open PDF in new tab</a><button id="lscpEditChoose" class="lscp-button" type="button">↑ Choose revised PDF</button><button id="lscpEditSave" class="lscp-button" type="button" disabled>Save revised PDF</button><span id="lscpEditFileName">No revised PDF selected</span></div>
       <input id="lscpEditInput" type="file" accept=".pdf,application/pdf" aria-label="Choose revised LSCP PDF" data-optional hidden><p id="lscpEditMessage" role="status" aria-live="polite"></p>
     </div>
   </dialog>

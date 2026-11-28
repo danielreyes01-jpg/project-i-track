@@ -4581,7 +4581,7 @@ app.post("/api/chat/messages/:contactUserId/read", requireLogin, async (req, res
   }
 });
 
-require("./lscp-submissions").registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistrictSchoolReference, getActiveSchoolYear, multer, PDFDocument });
+require("./lscp-submissions").registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistrictSchoolReference, getActiveSchoolYear, multer, PDFDocument, ExcelJS });
 
 app.use("/api", (req, res, next) => {
   if (String(req.path || "").startsWith("/admin/database/")) return next();

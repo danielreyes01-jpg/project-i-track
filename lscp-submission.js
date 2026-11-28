@@ -18,11 +18,16 @@
   }
   function closePreview() {
     if (replacing) return;
-    pdfDialog.close(); element('lscpPdfFrame').src = 'about:blank';
+    pdfDialog.close(); element('lscpPdfFrame').onload=null; element('lscpPdfFrame').src = 'about:blank';
     window.clearInterval(editTimer); editTimer = null; previewEntry = null; revisedPdf = null; editInput.value = '';
     if (previewTrigger) previewTrigger.focus();
   }
-  function openPreview(entry, trigger) {
+  function printCurrentPdf() {
+    try { const frame=element('lscpPdfFrame'); frame.contentWindow.focus(); frame.contentWindow.print(); }
+    catch (_) { element('lscpEditMessage').textContent='Use the print icon in the PDF viewer, or open the PDF in a new tab to print.'; }
+  }
+  element('lscpPdfPrint').addEventListener('click', printCurrentPdf);
+  function openPreview(entry, trigger, printRequested = false) {
     if (pdfDialog.open) return;
     previewEntry = entry; previewTrigger = trigger; revisedPdf = null; editInput.value = '';
     element('lscpEditFileName').textContent = 'No revised PDF selected'; element('lscpEditMessage').textContent = '';
@@ -32,6 +37,7 @@
     element('lscpPreviewDownload').href = url; element('lscpPreviewDownload').download = entry.document_name;
     element('lscpPreviewOpen').href = url + '?inline=1';
     updateEditControls(); pdfDialog.showModal(); editTimer = window.setInterval(updateEditControls, 1000);
+    element('lscpPdfFrame').onload = printRequested ? () => { element('lscpPdfFrame').onload=null; printCurrentPdf(); } : null;
   }
   element('lscpPdfClose').addEventListener('click', closePreview);
   pdfDialog.addEventListener('cancel', (event) => { event.preventDefault(); closePreview(); });
@@ -107,6 +113,21 @@
     options(schoolFilter, [...schoolMap.entries()].sort((a, b) => a[1].localeCompare(b[1])), 'All schools', selectedSchool);
   }
   function clearFilters() { districtFilter.value = ''; schoolFilter.value = ''; populateFilters(); render(); }
+  function reportUrl(districtValue, schoolValue) { return '/api/lscp/report?district='+encodeURIComponent(districtValue || '')+'&school_id='+encodeURIComponent(schoolValue || ''); }
+  function printDistrictReport(name, rows) {
+    const popup=window.open('', '_blank');
+    if(!popup){message('Please allow pop-ups to print the district submission report.',true);return;}
+    popup.opener=null;const doc=popup.document;doc.title='LSCP Submission Report - '+name;
+    const append=(parent,tag,text)=>{const item=doc.createElement(tag);if(text!=null)item.textContent=text;parent.appendChild(item);return item;};
+    const style=append(doc.head,'style','body{font:12px Arial,sans-serif;color:#153950;padding:24px}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:10px;border:1px solid #ccdfe7;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#edf5f8}button{padding:10px 16px;background:#14516e;color:white;border:0;border-radius:8px}@media print{button{display:none}body{padding:0}thead{display:table-header-group}tr{break-inside:avoid}}@page{size:A4 landscape;margin:12mm}');
+    append(doc.body,'h1','LSCP Submission Report — '+name);append(doc.body,'p','Project I-TRACK · Division of Cebu Province');
+    append(doc.body,'p','As of '+time(new Date(Date.now()+serverOffset).toISOString()));
+    const print=append(doc.body,'button','Print report');print.onclick=()=>popup.print();
+    const table=append(doc.body,'table'),head=append(append(table,'thead'),'tr');
+    ['School','School ID','School year','Submitted by','Submitted (PH)','PDF filename'].forEach(text=>append(head,'th',text));
+    const body=append(table,'tbody');rows.forEach(row=>{const tr=append(body,'tr');[row.school_name,row.school_id,row.school_year,row.submitter_name,time(row.created_at),row.document_name || 'PDF not attached'].forEach(text=>append(tr,'td',text));});
+    popup.focus();popup.setTimeout(()=>popup.print(),200);
+  }
   element('lscpClearFilters').addEventListener('click', clearFilters);
   function render() {
     const rows = submissions.filter((row) => role !== 'admin' || ((!districtFilter.value || row.district === districtFilter.value) && (!schoolFilter.value || row.school_id === schoolFilter.value)));
@@ -118,28 +139,44 @@
       group.get(schoolKey).push(row);
     });
     const records = element('lscpRecords'); records.replaceChildren();
+    element('lscpReport').href=reportUrl(role==='admin'?districtFilter.value:'',role==='admin'?schoolFilter.value:'');
     let schoolCount = 0;
     groups.forEach((schoolGroups, name) => {
       const section = node('section', null, 'lscp-district');
-      const heading = node('h3', name); heading.appendChild(node('span', schoolGroups.size + (schoolGroups.size === 1 ? ' school' : ' schools'), 'lscp-pill')); section.appendChild(heading);
+      const districtHead=node('div',null,'lscp-district-head'),heading = node('h3', name); heading.appendChild(node('span', schoolGroups.size + (schoolGroups.size === 1 ? ' school' : ' schools'), 'lscp-pill'));
+      const tools=node('div',null,'lscp-row-actions'),download=node('a','↓ Download report','lscp-button secondary');download.href=reportUrl(name,role==='admin'?schoolFilter.value:'');download.dataset.noLoader='true';
+      const print=node('button','Print report','lscp-button secondary');print.type='button';print.addEventListener('click',()=>printDistrictReport(name,[...schoolGroups.values()].flat()));tools.append(download,print);districtHead.append(heading,tools);section.appendChild(districtHead);
       schoolGroups.forEach((entries) => {
-        schoolCount += 1; const school = node('section', null, 'lscp-school');
-        const schoolHead = node('div', null, 'lscp-school-head'); schoolHead.append(node('h4', entries[0].school_name), node('span', 'School ID ' + entries[0].school_id, 'lscp-pill')); school.appendChild(schoolHead);
+        schoolCount += 1;
         entries.forEach((entry) => {
-          const details = node('div', null, 'lscp-entry');
-          [['Submitted by', entry.submitter_name || 'Principal'], ['School year', entry.school_year], ['Submitted', time(entry.created_at)]].forEach(([label, value]) => { const field = node('div'); field.append(node('small', label), node('span', value)); details.appendChild(field); });
-          school.appendChild(details);
-          const fileRow = node('div', null, 'lscp-file-row');
+          if (role === 'principal') {
+            const card=node('section',null,'lscp-school'),header=node('div',null,'lscp-school-head');
+            header.append(node('h4',entry.school_name),node('span','School ID '+entry.school_id,'lscp-pill'));card.appendChild(header);
+            const details=node('div',null,'lscp-entry');[['Submitted by',entry.submitter_name || 'Principal'],['School year',entry.school_year],['Submitted',time(entry.created_at)]].forEach(([label,value])=>{const field=node('div');field.append(node('small',label),node('span',value));details.appendChild(field);});card.appendChild(details);
+            const actions=node('div',null,'lscp-file-row');
+            if(entry.document_name && entry.document_size){
+              card.appendChild(node('span',editable(entry)?'Editable until '+time(entry.edit_deadline):'Editing locked after 24 hours','lscp-edit-notice'));
+              const link=node('a','↓ Download PDF','lscp-button secondary');link.href='/api/lscp/submissions/'+encodeURIComponent(entry.id)+'/document';link.download=entry.document_name;link.dataset.noLoader='true';
+              const view=node('button',editable(entry)?'✎ Edit / View PDF':'View PDF','lscp-button secondary');view.type='button';view.addEventListener('click',()=>openPreview(entry,view));
+              const print=node('button','Print PDF','lscp-button secondary');print.type='button';print.addEventListener('click',()=>openPreview(entry,print,true));actions.append(node('span',entry.document_name),link,view,print);
+            }else actions.appendChild(node('span','PDF not attached to this earlier school entry.','lscp-pill'));
+            card.appendChild(actions);section.appendChild(card);return;
+          }
+          const school=node('div',null,'lscp-school-line'),identity=node('div'),person=node('div'),details=node('div'),fileRow=node('div',null,'lscp-row-actions');
+          identity.append(node('strong',entry.school_name),node('small','School ID '+entry.school_id));
+          person.append(node('span',entry.submitter_name || 'Principal'),node('small','SY '+entry.school_year));
+          details.append(node('span',time(entry.created_at)),node('small',entry.document_name || 'PDF not attached'));
           if (entry.document_name && entry.document_size) {
             const link = node('a', '↓ Download PDF', 'lscp-button secondary'); link.href = '/api/lscp/submissions/' + encodeURIComponent(entry.id) + '/document'; link.download = entry.document_name; link.dataset.noLoader = 'true';
-            fileRow.append(node('span', entry.document_name), link);
+            fileRow.appendChild(link);
             const preview = node('button', editable(entry) ? '✎ Edit / View PDF' : 'View PDF', 'lscp-button secondary'); preview.type = 'button';
             preview.addEventListener('click', () => openPreview(entry, preview));
             fileRow.appendChild(preview);
-            school.appendChild(node('span', role === 'admin' ? 'Last file update: ' + time(entry.document_uploaded_at) : editable(entry) ? 'Editable until ' + time(entry.edit_deadline) : 'Editing locked after 24 hours', 'lscp-edit-notice'));
+            const printPdf=node('button','Print PDF','lscp-button secondary');printPdf.type='button';printPdf.addEventListener('click',()=>openPreview(entry,printPdf,true));fileRow.appendChild(printPdf);
+            details.appendChild(node('small',role==='admin'?'Updated: '+time(entry.document_uploaded_at):editable(entry)?'Editable until '+time(entry.edit_deadline):'Editing locked after 24 hours'));
           } else fileRow.appendChild(node('span', 'PDF not attached to this earlier school entry.', 'lscp-pill'));
-          school.appendChild(fileRow);
-        }); section.appendChild(school);
+          school.append(identity,person,details,fileRow);section.appendChild(school);
+        });
       }); records.appendChild(section);
     });
     element('lscpTotalSubmissions').textContent = String(rows.length); element('lscpDistrictCount').textContent = String(groups.size); element('lscpSchoolCount').textContent = String(schoolCount);
@@ -190,6 +227,8 @@
       element('lscpSchool').textContent = role === 'admin' ? 'All schools' : user.school || 'Not assigned';
       element('lscpDistrict').textContent = role === 'admin' ? 'All districts' : user.district || 'Not assigned';
       element('lscpAdminSection').hidden = role !== 'admin'; element('lscpPrincipalSection').hidden = role !== 'principal';
+      element('lscpDistrictCard').hidden = role !== 'admin'; element('lscpSchoolCard').hidden = role !== 'admin';
+      element('lscpStats').classList.toggle('has-division-charts', role === 'admin');
       const reference = await request('/api/reference/district-schools');
       directorySchools = (reference.districts || []).flatMap((name) => (reference.schoolsByDistrict[name] || []).map((school) => ({ district: name, school_id: String(school.id || ''), school_name: school.name }))).filter((school) => school.school_id);
       if (role === 'admin') { element('lscpSubtitle').textContent = 'Review school LSCP documents, organized by district and school.'; }
