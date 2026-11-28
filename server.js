@@ -1117,6 +1117,10 @@ app.put("/api/account/profile", requireLogin, async (req, res) => {
     const district = String((req.body || {}).district || "").trim();
     const school = String((req.body || {}).school || "").trim();
     const position = String((req.body || {}).position || user.position || "").trim();
+    const assignmentKey=value=>String(value || '').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+    if(String(user.role || '').trim().toLowerCase()==='supervisor' && assignmentKey(district)!==assignmentKey(user.district)) {
+      return res.status(403).json({message:'Your assigned district can only be changed by an administrator.'});
+    }
 
     if (!firstname || !lastname || !email || !district || !school) {
       return res.status(400).json({ message: "First name, last name, email, district, and school are required." });
@@ -4663,8 +4667,8 @@ app.get("/lscp-submission.html", async (req, res) => {
     const account = await hasActiveAccountSession(req);
     res.setHeader("Cache-Control", "private, no-store");
     if (!account) return res.redirect("/index.html");
-    if (!["principal", "admin"].includes(String(account.role || "").trim().toLowerCase())) {
-      return res.status(403).type("text").send("LSCP Submission is available only to school principals and administrators.");
+    if (!["principal", "admin", "supervisor"].includes(String(account.role || "").trim().toLowerCase())) {
+      return res.status(403).type("text").send("LSCP Submission is available only to school principals, district supervisors and administrators.");
     }
     return res.type("html").send(require("./lscp-submission-page"));
   } catch (error) {

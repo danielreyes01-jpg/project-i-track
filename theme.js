@@ -392,6 +392,7 @@ function initializeHeaderAccountPopover(card) {
 			const label = document.createElement('label'); label.textContent = text;
 			const input = document.createElement('input'); input.name = key; input.type = key === 'email' ? 'email' : 'text';
 			input.value = card.accountUser[key] || ''; input.required = required; input.maxLength = 255;
+			if(key==='district' && String(card.accountUser.role).toLowerCase()==='supervisor')input.readOnly=true;
 			if (!required) input.setAttribute('data-optional', '');
 			input.autocomplete = key === 'firstname' ? 'given-name' : key === 'lastname' ? 'family-name' : key === 'email' ? 'email' : 'off';
 			label.appendChild(input); fields.appendChild(label);
@@ -535,7 +536,7 @@ function simplifyNavigation(navMenu) {
 			renderSidebarAccountProfile(user);
 			const role = String((user && user.role) || '').trim().toLowerCase();
 			Array.from(navMenu.querySelectorAll('.nav-item')).filter((item) => String(item.getAttribute('onclick') || item.getAttribute('href') || '').includes('lscp-submission.html')).forEach((item) => {
-				if (!['principal', 'admin'].includes(role)) item.remove();
+				if (!['principal', 'admin','supervisor'].includes(role)) item.remove();
 				else { const label = role === 'admin' ? 'LSCP Submissions' : 'LSCP Submission'; item.replaceChildren(createLscpMenuIcon(), document.createTextNode(label)); item.dataset.navLabel = label; }
 			});
 			if (role === 'student' && !navMenu.dataset.studentNavigationLoaded) {
@@ -602,7 +603,7 @@ function simplifyNavigation(navMenu) {
 			if ((role === 'supervisor' || role === 'principal') && !navMenu.dataset.leadershipNavigationLoaded) {
 				navMenu.dataset.leadershipNavigationLoaded = 'true';
 				const leadershipItems = role === 'supervisor'
-					? [['Learner Records', 'learner.html'], ['Student Dashboard', 'admin-students.html'], ['District Dashboard', 'dashboard.html'], ['District Reports', 'reports.html'], ['My Account', 'account.html']]
+					? [['Learner Records', 'learner.html'], ['Student Dashboard', 'admin-students.html'], ['LSCP Submission', 'lscp-submission.html'], ['District Dashboard', 'dashboard.html'], ['District Reports', 'reports.html'], ['My Account', 'account.html']]
 					: [['FLP Request Form', 'adm-request.html'], ['Learner Record', 'learner.html'], ['Student Dashboard', 'admin-students.html'], ['LSCP Submission', 'lscp-submission.html'], ['School Reports', 'reports.html'], ['My Account', 'account.html']];
 				const allowedTargets = new Set(leadershipItems.map(([, target]) => target.toLowerCase()));
 				Array.from(navMenu.querySelectorAll('.nav-item')).forEach((item) => {

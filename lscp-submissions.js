@@ -17,11 +17,23 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
     try {
       const account = await hasActiveAccountSession(req);
       if (!account) return res.status(401).json({ message: 'Please sign in again.' });
-      if (!['principal', 'admin'].includes(String(account.role || '').toLowerCase())) return res.status(403).json({ message: 'LSCP access is limited to principals and administrators.' });
+      if (!['principal', 'admin','supervisor'].includes(String(account.role || '').toLowerCase())) return res.status(403).json({ message: 'LSCP access is limited to principals, district supervisors and administrators.' });
+      if(String(account.role).toLowerCase()==='supervisor'){
+        const district=loadDistrictSchoolReference().districts.find(name=>key(name)===key(account.district));
+        if(!district)return res.status(403).json({message:'Your account has no valid assigned district. Please ask the administrator to update your account.'});
+        req.lscpDistrict=district;
+      }
       req.lscpAccount = account;
       res.setHeader('Cache-Control', 'private, no-store');
       return next();
     } catch (_) { return res.status(500).json({ message: 'Unable to verify LSCP access.' }); }
+  }
+  function scopedSubmissions(req) {
+    let query=db('lscp_submissions').whereNull('deleted_at');
+    const role=String(req.lscpAccount.role).toLowerCase();
+    if(role==='principal')query=query.where({principal_user_id:req.lscpAccount.id});
+    if(role==='supervisor')query=query.where({district:req.lscpDistrict});
+    return query;
   }
   function assignment(account) {
     const reference = loadDistrictSchoolReference();
@@ -119,12 +131,12 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
   app.get('/api/lscp/report', access, async (req, res) => {
     try {
       const ownOnly = String(req.lscpAccount.role).toLowerCase() === 'principal';
-      let query = db('lscp_submissions').whereNull('deleted_at'); if (ownOnly) query=query.where({principal_user_id:req.lscpAccount.id});
+      let query = scopedSubmissions(req);
       const district=String(req.query.district || '').trim(),schoolId=String(req.query.school_id || '').trim(),schoolYear=String(req.query.school_year || '').trim();
       if(district)query=query.where({district});if(schoolId)query=query.where({school_id:schoolId});
       if(schoolYear)query=query.where({school_year:schoolYear});
       const rows=await query.select('district','school_id','school_name','school_year','submitter_name','created_at','document_name','document_size','document_uploaded_at').orderBy('district','asc').orderBy('school_name','asc');
-      const now=new Date(),buffer=await require('./lscp-report').buildLscpReport(ExcelJS,rows,{now,district,schoolId,schoolYear,ownOnly});
+      const now=new Date(),buffer=await require('./lscp-report').buildLscpReport(ExcelJS,rows,{now,district:district || req.lscpDistrict || '',schoolId,schoolYear,ownOnly,scopeLabel:req.lscpDistrict?'Assigned district supervisor view':''});
       res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.attachment('LSCP-Submission-Report-'+now.toISOString().replace(/[:.]/g,'-')+'.xlsx');
       return res.send(Buffer.from(buffer));
@@ -132,21 +144,19 @@ function registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistric
   });
   app.get('/api/lscp/submissions', access, async (req, res) => {
     try {
-      let query = db('lscp_submissions').whereNull('deleted_at');
-      if (String(req.lscpAccount.role).toLowerCase() === 'principal') query = query.where({ principal_user_id: req.lscpAccount.id });
+      let query = scopedSubmissions(req);
       const district = String((req.query || {}).district || '').trim(), schoolId = String((req.query || {}).school_id || '').trim();
       if (district) query = query.where({ district });
       if (schoolId) query = query.where({ school_id: schoolId });
       const submissions = await query.select('id', 'principal_user_id', 'district', 'school_id', 'school_name', 'school_year', 'submitter_name', 'created_at', 'document_name', 'document_size', 'document_uploaded_at').orderBy('district', 'asc').orderBy('school_name', 'asc').orderBy('created_at', 'desc');
       const now = Date.now();
       const withdrawn=String(req.lscpAccount.role).toLowerCase()==='principal'?await db('lscp_submissions').where({principal_user_id:req.lscpAccount.id}).whereNotNull('deleted_at').select('school_year','created_at'):[];
-      return res.json({ server_time:new Date(now).toISOString(), active_school_year:getActiveSchoolYear(), withdrawn_submissions:withdrawn.map(row=>({school_year:row.school_year,edit_deadline:getLscpEditState(row,req.lscpAccount,now).edit_deadline})), submissions:submissions.map((row) => { const { principal_user_id, ...fields } = row; return { ...fields, ...getLscpEditState(row, req.lscpAccount, now) }; }) });
+      return res.json({ server_time:new Date(now).toISOString(), assigned_district:req.lscpDistrict || null, active_school_year:getActiveSchoolYear(), withdrawn_submissions:withdrawn.map(row=>({school_year:row.school_year,edit_deadline:getLscpEditState(row,req.lscpAccount,now).edit_deadline})), submissions:submissions.map((row) => { const { principal_user_id, ...fields } = row; return { ...fields, ...getLscpEditState(row, req.lscpAccount, now) }; }) });
     } catch (_) { return res.status(500).json({ message: 'Unable to load LSCP school entries.' }); }
   });
   app.get('/api/lscp/submissions/:id/document', access, async (req, res) => {
     try {
-      let query = db('lscp_submissions').where({ id: String(req.params.id || '') }).whereNull('deleted_at');
-      if (String(req.lscpAccount.role).toLowerCase() !== 'admin') query = query.where({ principal_user_id: req.lscpAccount.id });
+      let query = scopedSubmissions(req).where({ id: String(req.params.id || '') });
       const row = await query.first('document_name', 'document_data');
       if (!row || !row.document_data) return res.status(404).json({ message: 'No PDF is available for this submission.' });
       const name = String(row.document_name || 'LSCP.pdf').replace(/[^a-zA-Z0-9._ -]/g, '_');
