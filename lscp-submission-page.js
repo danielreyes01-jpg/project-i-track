@@ -67,6 +67,15 @@ module.exports = `<!doctype html>
     .lscp-upload { margin-top:20px;padding:20px;border:1px dashed #9fbfcd;border-radius:14px;background:#f7fbfd;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap; }
     .lscp-upload strong { display:block;font-size:.9rem; }.lscp-upload p { margin:5px 0 0;font-size:.76rem; }.lscp-upload .lscp-button { margin:0; }
     #lscpPdfName { display:block;max-width:100%;overflow-wrap:anywhere;margin-top:8px;color:#126c62;font-size:.8rem; }
+    .lscp-upload-progress { margin:12px 0 16px;padding:12px 14px;border:1px solid #c8e0eb;border-radius:12px;background:#f2f8fc; }
+    .lscp-upload-progress[hidden] { display:none!important; }
+    .lscp-upload-progress progress { display:block;width:100%;height:12px;margin:0 0 8px;border:0;border-radius:999px;overflow:hidden;accent-color:#187c9b;background:#dceaf0; }
+    .lscp-upload-progress progress::-webkit-progress-bar { background:#dceaf0;border-radius:999px; }
+    .lscp-upload-progress progress::-webkit-progress-value { background:linear-gradient(90deg,#14516e,#20998b);border-radius:999px; }
+    .lscp-upload-progress progress::-moz-progress-bar { background:#187c9b;border-radius:999px; }
+    .lscp-upload-progress p { margin:0;color:#315568;font-size:.78rem;line-height:1.45; }
+    .lscp-upload-progress.is-error { border-color:#e4b6b6;background:#fff4f4; }.lscp-upload-progress.is-error p { color:#a42626; }
+    .lscp-grid select:disabled { opacity:1;background:#eff6f8;color:#315568;cursor:default; }
     .lscp-empty { margin-top:20px;border:1px dashed #d4e2e9;border-radius:15px;padding:30px 20px;text-align:center;background:#fafcfd; }
     .lscp-empty-icon { display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:#eaf3f8;color:#40839b;font-size:1.7rem; }
     .lscp-empty h3 { margin:0;color:#23465c;font-size:1rem; }.lscp-empty p { margin:8px auto 0;max-width:480px;font-size:.82rem; }.lscp-empty .lscp-button { margin-top:16px; }
@@ -172,15 +181,16 @@ module.exports = `<!doctype html>
     <p id="lscpSubmissionLimitNotice" class="lscp-status" role="status" hidden></p>
     <section id="lscpPrincipalSection" class="lscp-workspace" aria-labelledby="lscp-form-title" hidden>
       <h2 id="lscp-form-title">Submit your LSCP</h2>
-      <p class="lscp-section-note">Select a district to see its schools. Confirm your assigned school details, then attach the PDF document. Submissions must match your account’s assigned school.</p>
+      <p class="lscp-section-note">District, School Name and School ID are filled automatically from your registered account. Attach your LSCP PDF to submit. If these details are incorrect, have your account assignment corrected before submitting.</p>
       <p>School year: <strong id="lscpYear">—</strong> · Only one submission is allowed per school/principal per school year. You may replace its PDF within 24 hours of the original submission. After that, editing and re-uploading are locked.</p>
       <form id="lscpForm" novalidate>
         <fieldset id="lscpFields" disabled><div class="lscp-grid">
           <label for="lscpDistrictSelect">District<select id="lscpDistrictSelect" required><option value="">Select district</option></select></label>
           <label for="lscpSchoolNameSelect">School Name<select id="lscpSchoolNameSelect" required><option value="">Select school name</option></select></label>
-          <label for="lscpSchoolIdSelect">School ID<input id="lscpSchoolIdSelect" type="text" readonly placeholder="Filled automatically after choosing a school" aria-describedby="lscpSchoolIdHelp"><small id="lscpSchoolIdHelp">Automatically filled from the selected school.</small></label>
+          <label for="lscpSchoolIdSelect">School ID<input id="lscpSchoolIdSelect" type="text" readonly placeholder="Your registered School ID" aria-describedby="lscpSchoolIdHelp"><small id="lscpSchoolIdHelp">Automatically filled from your registered school.</small></label>
         </div>
         <div class="lscp-upload"><div><strong>LSCP document</strong><p id="lscpPdfHelp">PDF only · Maximum file size: 10 MB</p><span id="lscpPdfName" role="status">No PDF selected</span></div><button id="lscpChoosePdf" class="lscp-button secondary" type="button"><span aria-hidden="true">↑</span> Upload PDF</button><input id="lscpPdfInput" name="document" type="file" accept=".pdf,application/pdf" aria-label="Select LSCP PDF document" aria-describedby="lscpPdfHelp" required hidden></div>
+        <div id="lscpUploadProgress" class="lscp-upload-progress" hidden><progress id="lscpUploadProgressBar" max="100" value="0" aria-label="PDF upload progress"></progress><p id="lscpUploadProgressText" role="status" aria-live="polite"></p></div>
         <button id="lscpSubmit" class="lscp-button" type="submit">Submit LSCP</button></fieldset>
       </form>
       <a class="lscp-back" href="/admin-students.html">← Back to Student Dashboard</a>
@@ -205,7 +215,7 @@ module.exports = `<!doctype html>
     <iframe id="lscpPdfFrame" title="Full LSCP PDF preview"></iframe>
     <div class="lscp-pdf-tools"><p id="lscpEditDeadline"></p><p id="lscpEditInstructions">To change text or layout, download the PDF and edit it in your PDF editor, or edit the original document and export a new PDF. Upload the revised PDF here before the deadline.</p>
       <div class="lscp-pdf-actions"><a id="lscpPreviewDownload" class="lscp-button" data-no-loader="true">↓ Download PDF</a><button id="lscpPdfPrint" class="lscp-button" type="button">Print PDF</button><a id="lscpPreviewOpen" class="lscp-button" target="_blank" rel="noopener" data-no-loader="true">Open PDF in new tab</a><button id="lscpEditChoose" class="lscp-button" type="button">↑ Choose revised PDF</button><button id="lscpEditSave" class="lscp-button" type="button" disabled>Save revised PDF</button><button id="lscpDeleteSubmission" class="lscp-button lscp-delete" type="button" hidden>Delete submission</button><span id="lscpEditFileName">No revised PDF selected</span></div>
-      <input id="lscpEditInput" type="file" accept=".pdf,application/pdf" aria-label="Choose revised LSCP PDF" data-optional hidden><p id="lscpEditMessage" role="status" aria-live="polite"></p>
+      <input id="lscpEditInput" type="file" accept=".pdf,application/pdf" aria-label="Choose revised LSCP PDF" data-optional hidden><div id="lscpEditProgress" class="lscp-upload-progress" hidden><progress id="lscpEditProgressBar" max="100" value="0" aria-label="Revised PDF upload progress"></progress><p id="lscpEditProgressText" role="status" aria-live="polite"></p></div><p id="lscpEditMessage" role="status" aria-live="polite"></p>
     </div>
   </dialog>
   <script src="/lscp-submission.js"></script>

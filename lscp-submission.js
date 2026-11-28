@@ -34,6 +34,7 @@
     element('lscpDeleteSubmission').title=canEdit?'Delete within the original 24-hour window':'Deletion is disabled after the original 24-hour deadline. The PDF remains stored.';
     element('lscpEditFileName').hidden = !canEdit; element('lscpEditInstructions').hidden = !canEdit;
     element('lscpEditChoose').disabled = replacing; element('lscpEditSave').disabled = replacing || !revisedPdf || !canEdit;
+    editInput.disabled=replacing;
     element('lscpEditDeadline').textContent = canEdit ? 'Editing available until ' + time(previewEntry.edit_deadline) + '. Replacing the file will not extend this deadline.' : role === 'admin' ? 'Administrator preview · Only the submitting principal can replace a PDF during its first 24 hours.' : 'Editing locked · The 24-hour period from the original submission has ended. You can still view and download your PDF.';
   }
   function closePreview() {
@@ -51,6 +52,7 @@
     if (pdfDialog.open) return;
     previewEntry = entry; previewTrigger = trigger; revisedPdf = null; editInput.value = '';
     element('lscpEditFileName').textContent = 'No revised PDF selected'; element('lscpEditMessage').textContent = '';
+    element('lscpEditProgress').hidden=true;
     element('lscpPdfSchool').textContent = entry.school_name + ' · ' + entry.district;
     const url = '/api/lscp/submissions/' + encodeURIComponent(entry.id) + '/document';
     element('lscpPdfFrame').src = url + '?inline=1&v=' + encodeURIComponent(entry.document_uploaded_at || entry.created_at) + '#view=FitH';
@@ -88,13 +90,14 @@
     replacing = true; updateEditControls(); element('lscpEditMessage').textContent = 'Saving revised PDF…'; element('lscpEditMessage').classList.toggle('is-error', false);
     try {
       const body = new FormData(); body.append('document', revisedPdf);
-      const result = await request('/api/lscp/submissions/' + encodeURIComponent(previewEntry.id) + '/document', { method:'PUT', body });
+      const result = await uploadPdf('/api/lscp/submissions/' + encodeURIComponent(previewEntry.id) + '/document','PUT',body,'lscpEdit');
       replacing = false; closePreview(); message(result.message); await loadSubmissions();
     } catch (error) { element('lscpEditMessage').textContent = error.message; element('lscpEditMessage').classList.toggle('is-error', true); }
     finally { replacing = false; updateEditControls(); }
   });
   element('lscpChoosePdf').addEventListener('click', () => pdfInput.click());
   pdfInput.addEventListener('change', () => {
+    element('lscpUploadProgress').hidden=true;
     const file = pdfInput.files && pdfInput.files[0];
     if (!file) { pdfFile = null; element('lscpPdfName').textContent = 'No PDF selected'; return; }
     if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf') || file.size > 10 * 1024 * 1024) {
@@ -112,15 +115,40 @@
     if (!response.ok || !payload) throw new Error(payload && payload.message || 'Unable to complete this request. Please sign in again or retry.');
     return payload;
   }
+  function uploadPdf(url, method, body, prefix) {
+    const wrapper=element(prefix+'Progress'),bar=element(prefix+'ProgressBar'),label=element(prefix+'ProgressText');
+    wrapper.hidden=false;wrapper.classList.toggle('is-error',false);wrapper.setAttribute('aria-busy','true');bar.value=0;label.textContent='Uploading PDF… 0%';
+    return new Promise((resolve,reject)=>{
+      const xhr=new XMLHttpRequest();let settled=false;
+      const fail=text=>{if(settled)return;settled=true;wrapper.setAttribute('aria-busy','false');wrapper.classList.toggle('is-error',true);label.textContent=text;reject(new Error(text));};
+      const processing=()=>{if(settled)return;bar.value=100;label.textContent='100% uploaded · Processing PDF… Please wait for confirmation.';};
+      xhr.open(method,url,true);xhr.withCredentials=true;xhr.responseType='json';xhr.timeout=300000;xhr.setRequestHeader('Accept','application/json');
+      xhr.upload.onprogress=event=>{
+        if(settled)return;
+        if(!event.lengthComputable || event.total<=0){bar.removeAttribute('value');label.textContent='Uploading PDF…';return;}
+        const percentage=Math.min(100,Math.max(0,Math.floor(event.loaded/event.total*100)));bar.value=percentage;label.textContent='Uploading PDF… '+percentage+'%';if(percentage===100)processing();
+      };
+      xhr.upload.onload=processing;
+      xhr.onload=()=>{
+        const data=xhr.response;
+        if(xhr.status<200 || xhr.status>=300 || !data || typeof data!=='object'){fail(data && data.message || 'PDF upload was not saved. Please refresh and try again.');return;}
+        if(settled)return;settled=true;bar.value=100;wrapper.setAttribute('aria-busy','false');label.textContent='PDF uploaded and saved successfully.';resolve(data);
+      };
+      xhr.onerror=()=>fail('Connection interrupted. Refresh the submission list to check whether the PDF was saved before retrying.');
+      xhr.ontimeout=()=>fail('Upload timed out. Refresh the submission list before retrying.');
+      xhr.onabort=()=>fail('Upload cancelled. Refresh the submission list before retrying.');
+      try{xhr.send(body);}catch(_){fail('Unable to start the PDF upload. Please try again.');}
+    });
+  }
   function options(select, entries, placeholder, selected) {
     select.replaceChildren(new Option(placeholder, ''));
     entries.forEach(([value, label]) => select.add(new Option(label, value)));
     if (entries.some(([value]) => value === selected)) select.value = selected;
     else if (entries.length === 1 && role === 'principal') select.value = entries[0][0];
   }
-  function syncSchoolOptions() {
+  function syncSchoolOptions(selectedId = schoolName.value) {
     const scoped = schools.filter((school) => school.district === district.value);
-    options(schoolName, scoped.map((school) => [school.school_id, school.school_name]), 'Select school name', schoolName.value);
+    options(schoolName, scoped.map((school) => [school.school_id, school.school_name]), 'Select school name', selectedId);
     syncSchoolId();
   }
   function syncSchoolId() {
@@ -270,13 +298,13 @@
     const selected = schools.find((school) => school.district === district.value && school.school_id === schoolId.value && school.school_id === schoolName.value);
     if (!selected) { message('Select a matching District, School ID and School Name.', true); district.focus(); return; }
     if (!pdfFile) { message('Upload your LSCP document as a PDF before submitting.', true); element('lscpChoosePdf').focus(); return; }
-    saving = true; submit.disabled = true; submit.textContent = 'Submitting…'; message('');
+    saving = true; submit.disabled = true;pdfInput.disabled=true;element('lscpChoosePdf').disabled=true; submit.textContent = 'Submitting…'; message('');
     try {
       const body = new FormData(); body.append('district', selected.district); body.append('school_id', selected.school_id); body.append('school_name', selected.school_name); body.append('school_year',selectedSchoolYear); body.append('document', pdfFile);
-      const result = await request('/api/lscp/submissions', { method: 'POST', body });
+      const result = await uploadPdf('/api/lscp/submissions','POST',body,'lscpUpload');
       pdfFile = null; pdfInput.value = ''; element('lscpPdfName').textContent = 'No PDF selected'; message(result.message); await loadSubmissions();
     } catch (error) { message(error.message, true); }
-    finally { saving = false; submit.disabled = false; submit.textContent = 'Submit LSCP'; }
+    finally { saving = false; submit.disabled = false;pdfInput.disabled=false;element('lscpChoosePdf').disabled=false; submit.textContent = 'Submit LSCP'; }
   });
   (async () => {
     try {
@@ -288,16 +316,19 @@
       element('lscpSchoolYearControl').hidden=role!=='principal';
       element('lscpDistrictCard').hidden = role !== 'admin'; element('lscpSchoolCard').hidden = role !== 'admin';
       element('lscpStats').classList.toggle('has-division-charts', role === 'admin');
-      const reference = await request('/api/reference/district-schools');
-      directorySchools = (reference.districts || []).flatMap((name) => (reference.schoolsByDistrict[name] || []).map((school) => ({ district: name, school_id: String(school.id || ''), school_name: school.name }))).filter((school) => school.school_id);
-      if (role === 'admin') { element('lscpSubtitle').textContent = 'Review school LSCP documents, organized by district and school.'; }
+      if (role === 'admin') {
+        const reference = await request('/api/reference/district-schools');
+        directorySchools = (reference.districts || []).flatMap((name) => (reference.schoolsByDistrict[name] || []).map((school) => ({ district: name, school_id: String(school.id || ''), school_name: school.name }))).filter((school) => school.school_id);
+        element('lscpSubtitle').textContent = 'Review school LSCP documents, organized by district and school.';
+      }
       else {
         const data = await request('/api/lscp/options');
         const assigned = Array.isArray(data.schools) ? data.schools : [];
-        schools = directorySchools;
+        schools = assigned;
         populateSchoolYears(data.school_year || calendarSchoolYear());
         options(district, [...new Set(schools.map((school) => school.district))].map((name) => [name, name]), 'Select district', user.district);
-        schoolName.value = assigned[0] && assigned[0].school_id || ''; syncSchoolOptions();
+        syncSchoolOptions(assigned[0] && assigned[0].school_id || '');
+        district.disabled=true;schoolName.disabled=true;
         element('lscpFields').disabled = !schools.length;
         if (!schools.length) message(data.message || 'Your assigned school could not be matched to the directory.', true);
       }
