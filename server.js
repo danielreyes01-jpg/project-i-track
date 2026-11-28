@@ -4586,6 +4586,7 @@ app.post("/api/chat/messages/:contactUserId/read", requireLogin, async (req, res
 });
 
 require("./lscp-submissions").registerLscpSubmissions(app, { db, hasActiveAccountSession, loadDistrictSchoolReference, getActiveSchoolYear, multer, PDFDocument, ExcelJS });
+require('./user-guides').registerUserGuides(app,{db,hasActiveAccountSession,multer,PDFDocument});
 
 app.use("/api", (req, res, next) => {
   if (String(req.path || "").startsWith("/admin/database/")) return next();
@@ -4618,7 +4619,7 @@ app.use((err, req, res, next) => {
 const ADMIN_DATABASE_TABLES = [
   "users", "learners", "learning_resources", "online_quizzes", "online_quiz_questions",
   "online_quiz_attempts", "approval_requests", "adm_requests", "student_module_progress",
-  "student_attendance", "adviser_student_messages", "lscp_submissions"
+  "student_attendance", "adviser_student_messages", "lscp_submissions", "user_guides"
 ];
 
 app.get("/api/admin/database/status", requireAdmin, async (req, res) => {
@@ -4674,6 +4675,13 @@ app.get("/lscp-submission.html", async (req, res) => {
   } catch (error) {
     return res.status(500).type("text").send("Unable to verify LSCP Submission access. Please try again.");
   }
+});
+
+app.get('/user-guide.html',async(req,res)=>{
+  try{const account=await hasActiveAccountSession(req);res.setHeader('Cache-Control','private, no-store');if(!account)return res.redirect('/index.html');
+    if(!['admin','teacher','principal','supervisor','student'].includes(String(account.role || '').trim().toLowerCase()))return res.status(403).type('text').send('This account cannot access user guides.');
+    return res.type('html').send(require('./user-guide-page'));
+  }catch(_){return res.status(500).type('text').send('Unable to verify user guide access.');}
 });
 
 app.use(express.static(__dirname, {

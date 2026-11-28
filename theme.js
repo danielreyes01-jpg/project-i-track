@@ -451,6 +451,7 @@ function createLscpMenuIcon() {
 
 function createModernNavigationIcon(label) {
 	const paths = [
+		[/user guide/i, '<path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 14h14M8 8a3 3 0 0 1 6 0c0 2-3 2-3 4m0 2h.01"/>'],
 		[/student profile/i, '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="10" r="2"/><path d="M5 16c0-3 6-3 6 0m3-6h4m-4 4h4"/>'],
 		[/student dashboard/i, '<path d="m2 9 10-5 10 5-10 5-10-5Zm4 2v6c4 3 8 3 12 0v-6m4-2v7"/>'],
 		[/learner/i, '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 14h6m-6 3h4"/><circle cx="12" cy="9" r="2"/>'],
@@ -494,7 +495,7 @@ function simplifyNavigation(navMenu) {
 	if (hasAdministratorNavigation) {
 		const requiredAdministratorItems = [
 			['FLP Request Form', 'adm-request.html'], ['Learner Record', 'learner.html'], ['Dashboard', 'dashboard.html'], ['ADM Approval', 'approval-request.html'],
-			['Student Dashboard', 'admin-students.html'], ['LSCP Submissions', 'lscp-submission.html'], ['Student Profile', 'student-profile.html'], ['Learning Resources', 'learning-resources.html'], ['Reports', 'reports.html'], ['User Management', 'user.html'], ['Database', 'database.html']
+			['Student Dashboard', 'admin-students.html'], ['LSCP Submissions', 'lscp-submission.html'], ['Student Profile', 'student-profile.html'], ['Learning Resources', 'learning-resources.html'], ['Reports', 'reports.html'], ['User Guide','user-guide.html'], ['User Management', 'user.html'], ['Database', 'database.html']
 		];
 		const currentLabels = () => Array.from(navMenu.querySelectorAll('.nav-item')).map((item) => String(item.textContent || '').replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase());
 		requiredAdministratorItems.forEach(([label, target]) => {
@@ -520,7 +521,7 @@ function simplifyNavigation(navMenu) {
 			signOut.setAttribute('onclick', "window.location.href='signout.html'");
 			navMenu.appendChild(signOut);
 		}
-		const administratorOrder = ['FLP Request Form', 'Learner Record', 'Dashboard', 'ADM Approval', 'Student Dashboard', 'LSCP Submissions', 'Student Profile', 'Learning Resources', 'Reports', 'User Management', 'Database'];
+		const administratorOrder = ['FLP Request Form', 'Learner Record', 'Dashboard', 'ADM Approval', 'Student Dashboard', 'LSCP Submissions', 'Student Profile', 'Learning Resources', 'Reports', 'User Guide', 'User Management', 'Database'];
 		const orderAnchor = navMenu.querySelector('.nav-greeting, .nav-item-signout');
 		administratorOrder.forEach((label) => {
 			const item = Array.from(navMenu.querySelectorAll('.nav-item')).find((candidate) => String(candidate.textContent || '').replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase() === label.toLowerCase());
@@ -543,7 +544,7 @@ function simplifyNavigation(navMenu) {
 				navMenu.dataset.studentNavigationLoaded = 'true';
 				const studentItems = [
 					['Student Profile', 'student-profile.html'],
-					['Learning Resources', 'learning-resources.html']
+					['Learning Resources', 'learning-resources.html'], ['User Guide','user-guide.html']
 				];
 				const allowed = new Set(studentItems.map(([label]) => label.toLowerCase()));
 				Array.from(navMenu.querySelectorAll('.nav-item')).forEach((item) => {
@@ -573,6 +574,7 @@ function simplifyNavigation(navMenu) {
 					['Learner Record', 'learner.html'],
 					['Student Dashboard', 'admin-students.html'],
 					['Learning Resources', 'learning-resources.html'],
+					['User Guide','user-guide.html'],
 					['My Account', 'account.html']
 				];
 				const allowed = new Set(teacherItems.map(([label]) => label.toLowerCase()));
@@ -603,8 +605,8 @@ function simplifyNavigation(navMenu) {
 			if ((role === 'supervisor' || role === 'principal') && !navMenu.dataset.leadershipNavigationLoaded) {
 				navMenu.dataset.leadershipNavigationLoaded = 'true';
 				const leadershipItems = role === 'supervisor'
-					? [['Learner Records', 'learner.html'], ['Student Dashboard', 'admin-students.html'], ['LSCP Submission', 'lscp-submission.html'], ['District Dashboard', 'dashboard.html'], ['District Reports', 'reports.html'], ['My Account', 'account.html']]
-					: [['FLP Request Form', 'adm-request.html'], ['Learner Record', 'learner.html'], ['Student Dashboard', 'admin-students.html'], ['LSCP Submission', 'lscp-submission.html'], ['School Reports', 'reports.html'], ['My Account', 'account.html']];
+					? [['Learner Records', 'learner.html'], ['Student Dashboard', 'admin-students.html'], ['LSCP Submission', 'lscp-submission.html'], ['District Dashboard', 'dashboard.html'], ['District Reports', 'reports.html'], ['User Guide','user-guide.html'], ['My Account', 'account.html']]
+					: [['FLP Request Form', 'adm-request.html'], ['Learner Record', 'learner.html'], ['Student Dashboard', 'admin-students.html'], ['LSCP Submission', 'lscp-submission.html'], ['School Reports', 'reports.html'], ['User Guide','user-guide.html'], ['My Account', 'account.html']];
 				const allowedTargets = new Set(leadershipItems.map(([, target]) => target.toLowerCase()));
 				Array.from(navMenu.querySelectorAll('.nav-item')).forEach((item) => {
 					const action = String(item.getAttribute('onclick') || item.getAttribute('href') || '').toLowerCase();
@@ -634,7 +636,7 @@ function simplifyNavigation(navMenu) {
 				navMenu.dataset.adminNavigationLoaded = 'true';
 				const adminItems = [
 					['FLP Request Form', 'adm-request.html'], ['Learner Record', 'learner.html'], ['Dashboard', 'dashboard.html'], ['ADM Approval', 'approval-request.html'],
-					['Student Dashboard', 'admin-students.html'], ['LSCP Submissions', 'lscp-submission.html'], ['Student Profile', 'student-profile.html'], ['Learning Resources', 'learning-resources.html'], ['Reports', 'reports.html'], ['User Management', 'user.html'], ['Database', 'database.html']
+					['Student Dashboard', 'admin-students.html'], ['LSCP Submissions', 'lscp-submission.html'], ['Student Profile', 'student-profile.html'], ['Learning Resources', 'learning-resources.html'], ['Reports', 'reports.html'], ['User Guide','user-guide.html'], ['User Management', 'user.html'], ['Database', 'database.html']
 				];
 				const existing = () => Array.from(navMenu.querySelectorAll('.nav-item')).map((item) =>
 					String(item.dataset.navLabel || item.textContent || '').replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase()

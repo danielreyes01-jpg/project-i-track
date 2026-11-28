@@ -676,6 +676,15 @@ async function ensureSchema() {
     });
   }
 
+  if (!(await db.schema.hasTable('user_guides'))) {
+    await db.schema.createTable('user_guides',table=>{
+      table.string('id',64).primary();table.string('title',160).notNullable();table.text('description').nullable();
+      table.string('document_name',255).notNullable();table.integer('document_size').notNullable();
+      table.specificType('document_data',DB_CLIENT==='mysql2'?'LONGBLOB':DB_CLIENT==='pg'?'BYTEA':'BLOB').notNullable();
+      table.string('uploaded_by',64).notNullable();table.string('created_at',40).notNullable();table.index(['created_at'],'idx_user_guides_created');
+    });
+  }
+
   const schoolYearTables = [
     ["learners", "date_started"],
     ["learning_resources", "created_at"],
