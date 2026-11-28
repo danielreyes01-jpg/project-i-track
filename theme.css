@@ -1,6 +1,8 @@
 /* Theme System - Light and Dark Mode Support */
 
 :root {
+	--itrack-sidebar-surface: radial-gradient(ellipse at 0 0,#2585a6aa,transparent 65%),linear-gradient(175deg,#123e5b,#14516e 65%,#123b55);
+	--itrack-action-hover: linear-gradient(135deg,#1a5678,#1a6582);
 	/* Light Mode (Default) */
 	--bg-1: #eef6ff;
 	--bg-2: #e9f8f0;
@@ -1334,9 +1336,8 @@ button:not(.theme-toggle-nav):not(.theme-toggle-fixed):not(.nav-item):not(.deped
 .btn:not(.nav-item),a.btn,input[type="submit"],input[type="button"] {
 	min-height:42px !important;
 	padding:10px 17px !important;
-	background:var(--project-blue) !important;
-	background-image:none !important;
-	border:1px solid var(--project-blue) !important;
+	background:var(--itrack-sidebar-surface) !important;
+	border:1px solid #245c76 !important;
 	border-radius:10px !important;
 	box-shadow:0 5px 12px rgba(23,109,146,.15) !important;
 	color:#fff !important;
@@ -1348,8 +1349,8 @@ button:not(.theme-toggle-nav):not(.theme-toggle-fixed):not(.nav-item):not(.deped
 
 button:not(.theme-toggle-nav):not(.theme-toggle-fixed):not(.nav-item):not(.deped-mobile-menu-toggle):not(.tool):not(.tab):hover,
 .btn:not(.nav-item):hover,a.btn:hover,input[type="submit"]:hover,input[type="button"]:hover {
-	background:#125d7d !important;
-	border-color:#125d7d !important;
+	background:var(--itrack-action-hover) !important;
+	border-color:#2b7896 !important;
 	box-shadow:0 8px 18px rgba(23,109,146,.2) !important;
 	filter:none !important;
 	transform:translateY(-1px) !important;
@@ -2319,17 +2320,21 @@ html.has-deped-fixed-header .graph-wrap { min-height:210px !important; padding:8
 .itrack-chat-splitter:hover,.itrack-chat-splitter:focus-visible,.is-resizing>.itrack-chat-splitter{background:#b9e4e7;outline:2px solid #167798;outline-offset:-2px}
 .itrack-chat-layout.is-resizing,.itrack-chat-layout.is-resizing *{cursor:col-resize!important;user-select:none!important}
 
+/* Link-based actions share the same sidebar palette as native buttons. */
+html body.lscp-page a.lscp-button { background:var(--itrack-sidebar-surface)!important;border-color:#245c76!important;color:#fff!important; }
+html body.lscp-page a.lscp-button:hover { background:var(--itrack-action-hover)!important;border-color:#2b7896!important; }
+
 /* Modern, consistent line icons and a quieter navigation surface. */
-html body .deped-fixed-header{background:radial-gradient(ellipse at 0 0,#2585a6aa,transparent 65%),linear-gradient(175deg,#123e5b,#14516e 65%,#123b55)!important;box-shadow:6px 0 24px #12304718!important}
+html body .deped-fixed-header{background:var(--itrack-sidebar-surface)!important;box-shadow:6px 0 24px #12304718!important}
 html body .deped-fixed-header .deped-compact-menu-dock{padding-top:12px!important;border-top:1px solid #ffffff20!important;scrollbar-width:thin;scrollbar-color:#91bdcc60 transparent}
 html body .deped-fixed-header .nav-menu{gap:5px!important}
 html body .deped-fixed-header button.nav-item,html body .deped-fixed-header button.itrack-management-toggle{min-height:47px!important;padding:9px 12px!important;gap:11px!important;border:1px solid transparent!important;border-radius:12px!important;font-size:.79rem!important;line-height:1.35!important;font-weight:650!important;letter-spacing:.005em!important;color:#edf7fc!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease!important}
 html body .deped-fixed-header button.nav-item .nav-item-icon,html body .deped-fixed-header button.itrack-management-toggle .nav-item-icon{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;border:1px solid #ffffff14!important;border-radius:10px!important;background:#ffffff0d!important;color:#c5e9f5!important;box-shadow:none!important;transform:none!important}
 html body .deped-fixed-header .nav-item-icon svg{display:block;width:22px;height:22px;flex-shrink:0}
 html body .deped-fixed-header button.nav-item:not(.nav-current):hover,html body .deped-fixed-header button.itrack-management-toggle:not(.nav-current):hover{background:#ffffff12!important;border-color:#ffffff20!important;box-shadow:none!important;transform:none!important}
-html body .deped-fixed-header button.nav-item.nav-current,html body .deped-fixed-header button.itrack-management-toggle.nav-current{background:linear-gradient(110deg,#ffffff22,#ffffff0c)!important;border-color:#ffffff32!important;box-shadow:0 4px 14px #05283c20!important;color:#fff!important}
+html body .deped-fixed-header button.nav-item.nav-current,html body .deped-fixed-header button.quick-nav-btn.active,html body .deped-fixed-header button.itrack-management-toggle.nav-current{background:linear-gradient(110deg,#ffffff30,#ffffff18)!important;border:1px solid #ffffff55!important;border-radius:16px!important;box-shadow:0 6px 18px #05283c26,inset 0 -3px 0 #f6d45c!important;color:#fff!important}
 html body .deped-fixed-header button.nav-item.nav-current .nav-item-icon,html body .deped-fixed-header button.itrack-management-toggle.nav-current .nav-item-icon{background:#f6d45c!important;border-color:#f6d45c!important;color:#123e5b!important;-webkit-text-fill-color:#123e5b!important}
-html body .deped-fixed-header button.nav-item.nav-current::after,html body .deped-fixed-header button.itrack-management-toggle.nav-current::after{left:0!important;right:auto!important;top:12px!important;bottom:12px!important;width:3px!important;height:auto!important;border-radius:4px!important;box-shadow:none!important}
+html body .deped-fixed-header button.nav-item.nav-current::after,html body .deped-fixed-header button.quick-nav-btn.active::after,html body .deped-fixed-header button.itrack-management-toggle.nav-current::after{left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;height:3px!important;border-radius:0 0 16px 16px!important;background:#f6d45c!important;box-shadow:none!important}
 @media(prefers-reduced-motion:reduce){html body .deped-fixed-header button.nav-item{transition:none!important}}
 
 /* Signed-in account lives beside the school year, not inside navigation. */
