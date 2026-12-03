@@ -1641,12 +1641,17 @@ async function initializeLoginGuideDownload() {
 		const response=await fetch('/api/user-guides/login-download',{method:'POST',credentials:'include',cache:'no-store',headers:{Accept:'application/json'}});
 		if(!response.ok)return;const data=await response.json(),guide=data && data.guide;
 		if(!guide || !/^\/api\/user-guides\/[a-zA-Z0-9_-]+\/document\?download_token=[a-f0-9]{64}$/.test(String(guide.url || '')))return;
-		const notice=document.createElement('aside');notice.id='itrack-login-guide-notice';notice.className='itrack-login-guide-notice';notice.setAttribute('aria-label','User guide download');
-		const copy=document.createElement('div'),title=document.createElement('strong'),help=document.createElement('p');title.textContent=guide.title || 'Project I-TRACK User Guide';
+		let dismissed=false;try{dismissed=window.localStorage.getItem('itrack-dismissed-guide-notice')===guide.url;}catch(_){}
+		if(dismissed)return;
+		const notice=document.createElement('dialog');notice.id='itrack-login-guide-notice';notice.className='itrack-login-guide-notice';notice.setAttribute('aria-labelledby','itrack-login-guide-title');
+		const copy=document.createElement('div'),title=document.createElement('h2'),help=document.createElement('p'),reminder=document.createElement('p');title.id='itrack-login-guide-title';title.textContent='Welcome to Project I-TRACK';
 		help.textContent=data.auto_download?'Your User Guide download is starting. If the browser blocks it, select Download Guide.':'Your User Guide is ready. Select Download Guide to save a copy.';
-		copy.append(title,help);const link=document.createElement('a');link.href=guide.url;link.download=guide.document_name || 'User-Guide.pdf';link.dataset.noLoader='true';link.className='itrack-login-guide-link';link.textContent='↓ Download Guide';
-		const close=document.createElement('button');close.type='button';close.className='itrack-login-guide-close';close.setAttribute('aria-label','Dismiss user guide notice');close.textContent='×';close.addEventListener('click',()=>notice.remove());notice.append(copy,link,close);
-		const parent=document.querySelector('main, .page, .shell') || document.body;parent.insertBefore(notice,parent.firstChild);
+		reminder.textContent='Need help using Project I-TRACK? You can view and download the user guides anytime from the User Guide menu.';
+		copy.append(title,help,reminder);const link=document.createElement('a');link.href=guide.url;link.download=guide.document_name || 'User-Guide.pdf';link.dataset.noLoader='true';link.className='itrack-login-guide-link';link.textContent='↓ Download Guide';link.title=guide.title || 'Download the latest User Guide';
+		const library=document.createElement('a');library.href='/user-guide.html';library.className='itrack-login-guide-link itrack-login-guide-library';library.textContent='Open User Guides';
+		const dismiss=()=>{try{window.localStorage.setItem('itrack-dismissed-guide-notice',guide.url);}catch(_){}notice.close();notice.remove();};
+		const close=document.createElement('button');close.type='button';close.className='itrack-login-guide-close';close.setAttribute('aria-label','Close user guide message');close.textContent='Close';close.addEventListener('click',dismiss);notice.addEventListener('cancel',event=>{event.preventDefault();dismiss();});library.addEventListener('click',dismiss);notice.append(copy,link,library,close);
+		const parent=document.querySelector('main, .page, .shell') || document.body;parent.insertBefore(notice,parent.firstChild);notice.showModal();
 		if(data.auto_download){
 			let requested=false;try{requested=window.localStorage.getItem('itrack-auto-guide-download')===guide.url;if(!requested)window.localStorage.setItem('itrack-auto-guide-download',guide.url);}catch(_){}
 			if(!requested)link.click();
