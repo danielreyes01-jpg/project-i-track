@@ -39,16 +39,14 @@ function registerUserGuides(app,{db,hasActiveAccountSession,multer,PDFDocument})
   app.post('/api/user-guides/login-download',access,async(req,res)=>{
     try{
       if(!req.session || !req.session.loginToken)return res.json({guide:null,auto_download:false});
-      let automatic=false;
       if(req.session.pendingGuideDownload){
         const guide=await db('user_guides').select('id','title','document_name').orderBy('created_at','desc').orderBy('id','desc').first();
         req.session.pendingGuideDownload=false;
         req.session.guideDownloadOffer=guide?{id:guide.id,title:guide.title,document_name:guide.document_name,token:crypto.createHash('sha256').update(req.session.loginToken+'|'+guide.id+'|login-guide').digest('hex')}:null;
         if(typeof req.session.save==='function')await new Promise((resolve,reject)=>req.session.save(error=>error?reject(error):resolve()));
-        automatic=!!guide;
       }
       const offer=req.session.guideDownloadOffer;
-      return res.json({auto_download:automatic,guide:offer?{id:offer.id,title:offer.title,document_name:offer.document_name,url:'/api/user-guides/'+encodeURIComponent(offer.id)+'/document?download_token='+offer.token}:null});
+      return res.json({auto_download:false,guide:offer?{id:offer.id,title:offer.title,document_name:offer.document_name,url:'/api/user-guides/'+encodeURIComponent(offer.id)+'/document?download_token='+offer.token}:null});
     }catch(_){return res.status(500).json({message:'The user guide is available from the User Guide menu.'});}
   });
   app.get('/api/user-guides/activity',access,async(req,res)=>{
