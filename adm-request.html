@@ -343,11 +343,13 @@
 					</div>
 					<div class="field">
 				<label for="psdsEndorsement">Upload file for PSDS Endorsement<span class="req" aria-hidden="true">*</span></label>
-						<input id="psdsEndorsement" name="psdsEndorsement" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" required>
+						<input id="psdsEndorsement" name="psdsEndorsement" type="file" accept=".pdf,application/pdf" required aria-describedby="psdsPdfHelp">
+						<small id="psdsPdfHelp">PDF only · Maximum 10 MB. Word documents and images are not allowed.</small>
 					</div>
 					<div class="field">
 				<label for="secondarySupportingDocument">Secondary Supporting Document<span class="req" aria-hidden="true">*</span></label>
-						<input id="secondarySupportingDocument" name="secondarySupportingDocument" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" required>
+						<input id="secondarySupportingDocument" name="secondarySupportingDocument" type="file" accept=".pdf,application/pdf" required aria-describedby="secondaryPdfHelp">
+						<small id="secondaryPdfHelp">PDF only · Maximum 10 MB. Word documents and images are not allowed.</small>
 					</div>
 				</div>
 				<div class="submit-row">
@@ -678,6 +680,7 @@
 					return;
 				}
 
+				if (!validateFlpPdf(psdsInput) || !validateFlpPdf(secondaryInput)) return;
 				const formData = new FormData();
 				formData.append("requestDate", String(document.getElementById("requestDate").value || "").trim());
 				formData.append("learnerName", learnerName);
@@ -713,11 +716,16 @@
 				}
 			});
 
-			document.getElementById("psdsEndorsement").addEventListener("change", function () {
-				this.classList.remove("field-invalid");
-			});
-			document.getElementById("secondarySupportingDocument").addEventListener("change", function () {
-				this.classList.remove("field-invalid");
+			function validateFlpPdf(input) {
+				const file = input.files[0];
+				if (!file) return false;
+				const valid = /\.pdf$/i.test(file.name) && (!file.type || file.type.toLowerCase() === 'application/pdf') && file.size <= 10 * 1024 * 1024;
+				input.classList.toggle('field-invalid', !valid);
+				if (!valid) { input.value = ''; setMessage('Only PDF files up to 10 MB are allowed. Word documents and images are not accepted.', 'error'); input.focus(); }
+				return valid;
+			}
+			['psdsEndorsement', 'secondarySupportingDocument'].forEach(function (id) {
+				document.getElementById(id).addEventListener('change', function () { if (this.files.length) validateFlpPdf(this); else this.classList.remove('field-invalid'); });
 			});
 			durationFromInput.addEventListener("change", function () {
 				durationToInput.min = this.value;

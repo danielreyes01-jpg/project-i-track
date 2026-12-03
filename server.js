@@ -81,10 +81,9 @@ const approvalRequestUpload = multer({
     fileSize: 10 * 1024 * 1024
   },
   fileFilter: function (req, file, cb) {
-    const allowedExtensions = [".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx"];
     const ext = path.extname(String((file && file.originalname) || "")).toLowerCase();
-    if (!allowedExtensions.includes(ext)) {
-      cb(new Error("Invalid file type. Upload PDF, PNG, JPG, DOC, or DOCX."));
+    if (ext !== ".pdf" || String(file.mimetype || "").toLowerCase() !== "application/pdf") {
+      cb(new Error("Invalid file type. Only PDF files are allowed for FLP request documents. Word documents and images are not accepted."));
       return;
     }
     cb(null, true);
@@ -2685,6 +2684,21 @@ app.post(
         return res.status(400).json({ message: "Both PSDS Endorsement and Secondary Supporting Document files are required." });
       }
 
+      const [psdsData, secondaryData] = await Promise.all([
+        fs.promises.readFile(uploadedPsdsFile.path),
+        fs.promises.readFile(uploadedSecondaryFile.path)
+      ]);
+      try {
+        for (const bytes of [psdsData, secondaryData]) {
+          if (bytes.subarray(0, 5).toString() !== "%PDF-") throw new Error("Invalid PDF signature.");
+          const document = await PDFDocument.load(bytes);
+          if (!document.getPageCount()) throw new Error("Empty PDF.");
+        }
+      } catch (_) {
+        deleteFileIfExists(uploadedPsdsFile.path); deleteFileIfExists(uploadedSecondaryFile.path);
+        return res.status(400).json({ message: "Upload readable PDF files only for both documents. Word documents, images, corrupted PDFs and files renamed to .pdf are not accepted." });
+      }
+
       const user = await db("users")
         .where({ id: req.session.userId })
         .first("firstname", "lastname", "middlename", "district", "school");
@@ -2709,11 +2723,6 @@ app.post(
         deleteFileIfExists(uploadedPsdsFile.path); deleteFileIfExists(uploadedSecondaryFile.path);
         return res.status(409).json({ code: "DUPLICATE_FLP_REQUEST", message: "A " + duplicate.status + " FLP request already exists for " + learnerName + " at " + requestIdentity.school + ", " + requestIdentity.district + " for school year " + requestIdentity.school_year + ". Please use the existing request instead of submitting another one." });
       }
-      const [psdsData, secondaryData] = await Promise.all([
-        fs.promises.readFile(uploadedPsdsFile.path),
-        fs.promises.readFile(uploadedSecondaryFile.path)
-      ]);
-
       await db("adm_requests").insert({
         id: crypto.randomUUID(),
 		duplicate_guard: flpDuplicateGuard(requestIdentity),
