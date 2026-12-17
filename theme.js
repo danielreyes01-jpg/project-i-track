@@ -1106,16 +1106,42 @@ class ThemeManager {
 	}
 }
 
+// Schedule after completion, pause hidden tabs, and back off on failures.
+function createITrackBackgroundPoller(task, interval) {
+	let timer = null, pending = null, failures = 0, suspended = false;
+	const cancelTimer = () => { if (timer !== null) window.clearTimeout(timer); timer = null; };
+	const schedule = (delay) => {
+		cancelTimer();
+		if (suspended || document.hidden) return;
+		timer = window.setTimeout(refresh, delay + Math.floor(Math.random() * delay * 0.2));
+	};
+	const refresh = () => {
+		cancelTimer();
+		if (suspended || document.hidden) return Promise.resolve();
+		if (pending) return pending;
+		pending = Promise.resolve().then(task).then(result => { failures = result === false ? Math.min(4, failures + 1) : 0; }, () => { failures = Math.min(4, failures + 1); }).finally(() => {
+			pending = null;
+			schedule(Math.min(120000, interval() * Math.pow(2, failures)));
+		});
+		return pending;
+	};
+	document.addEventListener('visibilitychange', () => { if (document.hidden) cancelTimer(); else schedule(1000); });
+	window.addEventListener('pagehide', () => { suspended = true; cancelTimer(); });
+	window.addEventListener('pageshow', () => { suspended = false; schedule(1000); });
+	return { refresh };
+}
+
 async function initializeStudentPresenceHeartbeat() {
 	try {
 		const response = await fetch('/api/auth/me', { credentials: 'include' });
 		if (!response.ok) return;
 		const payload = await response.json();
 		if (!payload || !payload.user) return;
-		const heartbeat = () => fetch('/api/presence/heartbeat', { method: 'POST', credentials: 'include', keepalive: true }).catch(() => {});
-		heartbeat();
-		window.setInterval(heartbeat, 25000);
-		document.addEventListener('visibilitychange', () => { if (!document.hidden) heartbeat(); });
+		const presencePoller = createITrackBackgroundPoller(async () => {
+			const response = await fetch('/api/presence/heartbeat', { method: 'POST', credentials: 'include' });
+			return response.ok;
+		}, () => 45000);
+		presencePoller.refresh();
 	} catch (_) {
 		// Presence tracking must never interrupt the student's page.
 	}
@@ -1376,7 +1402,7 @@ function initializeAdviserStudentChat() {
 	if (/^(?:\/)?(?:index|signup|signout)\.html$/i.test(location.pathname.replace(/^\//, ''))) return;
 	let contacts = [];
 	let selectedContactId = '';
-	let pollTimer = null;
+	let contactPoller = null;
 	let panelOpen = false;
 	let chatView = 'online';
 	let messageLoadVersion = 0;
@@ -1590,12 +1616,12 @@ function initializeAdviserStudentChat() {
 		};
 		const loadContacts = async () => {
 			const version = ++contactsLoadVersion;
-			try { const data = await requestJson('/api/chat/contacts'); if (version !== contactsLoadVersion) return; contacts = Array.isArray(data.contacts) ? data.contacts : []; renderContacts(); updateUnread(); if (panelOpen) await loadMessages(); }
-			catch (error) { showStatus(error.message, true); }
+			try { const data = await requestJson('/api/chat/contacts'); if (version !== contactsLoadVersion) return; contacts = Array.isArray(data.contacts) ? data.contacts : []; renderContacts(); updateUnread(); if (panelOpen) await loadMessages(); return true; }
+			catch (error) { showStatus(error.message, true); return false; }
 		};
 		const setPanelOpen = (open) => {
 			panelOpen = open; panel.hidden = !open; launcher.hidden = open; launcher.setAttribute('aria-expanded', String(open));
-			if (open) { resizeDirectory(directoryRatio); loadContacts(); }
+			if (open) { resizeDirectory(directoryRatio); if (contactPoller) contactPoller.refresh(); else loadContacts(); }
 		};
 		launcher.addEventListener('click', () => setPanelOpen(!panelOpen));
 		close.addEventListener('click', () => setPanelOpen(false));
@@ -1629,9 +1655,8 @@ function initializeAdviserStudentChat() {
 		textarea.addEventListener('keydown', (event) => {
 			if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); form.requestSubmit(); }
 		});
-		await loadContacts();
-		pollTimer = window.setInterval(loadContacts, 7000);
-		document.addEventListener('visibilitychange', () => { if (!document.hidden) loadContacts(); });
+		contactPoller = createITrackBackgroundPoller(loadContacts, () => panelOpen ? 7000 : 30000);
+		contactPoller.refresh();
 	}, 1000);
 }
 
